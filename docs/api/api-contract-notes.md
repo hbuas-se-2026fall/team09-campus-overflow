@@ -229,6 +229,9 @@
   - **访问守卫（D2）**：
     - 配置非空 `METRICS_ACCESS_TOKEN` 时，必须携带 `Authorization: Bearer <token>`，缺失或错误返回 **401**（带 `WWW-Authenticate: Bearer`，绝不回显令牌）；
     - 未配置 `METRICS_ACCESS_TOKEN` 时，`APP_ENV=prod` 一律返回 **403**；`dev`/`test` 仅放行回环地址（`127.0.0.1` / `::1` / `localhost` / `testclient`），外部 IP 返回 **403**。
+- **生产容器与 Nginx 反代接入契约（F20）**：
+  - 后端生产栈通过 `deploy/docker-compose.prod.yml` 在共享桥接网络 `campus_edge` 上暴露内部服务名 `api:8000`；
+  - 前端 Nginx 反代容器只需加入 `campus_edge` 并代理 `/api/*` 与 `/health` 至 `http://api:8000`（后端已启用 `--proxy-headers`）；**严禁向公网反代暴露 `/metrics`**（仅供内网 `campus_internal` Prometheus 凭 Bearer 令牌采集）。
 
 ## 五、开发期调试入口
 

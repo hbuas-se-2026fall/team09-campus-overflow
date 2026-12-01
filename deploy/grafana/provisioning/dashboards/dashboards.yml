@@ -1,0 +1,13 @@
+apiVersion: 1
+
+providers:
+  - name: CampusOverflow Backend
+    orgId: 1
+    folder: CampusOverflow
+    type: file
+    disableDeletion: false
+    editable: false
+    updateIntervalSeconds: 30
+    options:
+      path: /var/lib/grafana/dashboards
+      foldersFromFilesStructure: false
