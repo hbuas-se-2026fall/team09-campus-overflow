@@ -220,6 +220,16 @@
     - `close_question`（仅问题）：关闭开放且无采纳答案的问题并退还开放悬赏，流转为 `"resolved"`；问题已关闭或已有采纳答案 → **409**（保持 `pending`）；作用于回答 → **422**（`detail: "仅问题类型举报支持关闭问题动作"`）；
     - `soft_delete`（问题 / 回答）：软删除未采纳的问题（同时退还开放悬赏）或回答，流转为 `"resolved"`；目标已有采纳关系或自身已采纳 → **409**；目标已不存在/已软删 → **404**（上述失败均整事务回滚，举报维持 `pending`）。
 
+## 四点二十一、可观测性与指标端点（`GET /metrics` 与 `X-Request-ID`，F19）
+
+- **全链路请求追踪头（`X-Request-ID`）**：
+  - 后端纯 ASGI 中间件对全部 HTTP 响应注入 `X-Request-ID` 响应头；若客户端请求携带合法 `X-Request-ID`（1–128 位 `[A-Za-z0-9._-]`）则原样透传，缺失或非法时自动生成 32 位十六进制 ID，便于前端排查问题与对接服务端结构化 JSON 日志。
+- **Prometheus 指标端点（`GET /metrics`，`tags=["ops"]`，仅供监控采集，非业务前端接口）**：
+  - 返回 `text/plain; version=1.0.0; charset=utf-8` 指标文本，暴露 HTTP RED（`campus_http_requests_total`、`campus_http_request_duration_seconds`、`campus_http_requests_in_progress`，按匹配路由模板归并，不含原始 UUID，且不记录 `/metrics` 自身抓取）与数据库连接池指标（`campus_db_pool_size`、`campus_db_pool_checked_in`、`campus_db_pool_checked_out`、`campus_db_pool_overflow`）。
+  - **访问守卫（D2）**：
+    - 配置非空 `METRICS_ACCESS_TOKEN` 时，必须携带 `Authorization: Bearer <token>`，缺失或错误返回 **401**（带 `WWW-Authenticate: Bearer`，绝不回显令牌）；
+    - 未配置 `METRICS_ACCESS_TOKEN` 时，`APP_ENV=prod` 一律返回 **403**；`dev`/`test` 仅放行回环地址（`127.0.0.1` / `::1` / `localhost` / `testclient`），外部 IP 返回 **403**。
+
 ## 五、开发期调试入口
 
 后端跑起来后直接开 **Swagger UI**：`http://localhost:<port>/docs`——交互式调试每个端点，与 `openapi.json` 同源生成。

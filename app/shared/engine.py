@@ -57,6 +57,11 @@ engine = build_engine()
 session_factory = async_sessionmaker(engine, expire_on_commit=False)
 
 
+async def dispose_engine() -> None:
+    """应用停机时释放全局 AsyncEngine 连接池资源（F19 lifespan 钩子）。"""
+    await engine.dispose()
+
+
 async def get_session() -> AsyncIterator[AsyncSession]:
     """请求级会话依赖（事务边界在退出代码中提交/回滚）。
 

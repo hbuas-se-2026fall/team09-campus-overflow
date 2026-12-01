@@ -1,4 +1,6 @@
 import logging
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 
 import asyncpg  # type: ignore[import-untyped]  # asyncpg 无 py.typed，mypy strict 下豁免
 from fastapi import FastAPI
@@ -46,8 +48,26 @@ from app.platform.http.exception_handlers import (
     request_validation_exception_handler,
     sqlalchemy_error_handler,
 )
+from app.platform.http.metrics import ObservabilityMiddleware, metrics_router
+from app.platform.logging import configure_logging
+from app.shared.engine import dispose_engine
+from app.shared.redis import close_redis
 
 logger = logging.getLogger(__name__)
+
+
+@asynccontextmanager
+async def lifespan(_application: FastAPI) -> AsyncIterator[None]:
+    """应用生命周期：启动初始化脱敏 JSON 日志，关闭时优雅释放 Redis 与 DB 引擎。"""
+    settings = get_settings()
+    configure_logging(level=settings.log_level, json_logs=settings.log_json)
+    try:
+        yield
+    finally:
+        try:
+            await close_redis()
+        finally:
+            await dispose_engine()
 
 
 def create_app() -> FastAPI:
@@ -56,8 +76,13 @@ def create_app() -> FastAPI:
         if settings.app_env == "prod":
             raise RuntimeError("生产环境禁止使用默认 email_verify_hmac_secret")
         logger.warning("当前使用默认 email_verify_hmac_secret，仅限开发/测试环境")
-    application = FastAPI(title=settings.app_name, debug=settings.debug)
+    application = FastAPI(
+        title=settings.app_name,
+        debug=settings.debug,
+        lifespan=lifespan,
+    )
     application.add_middleware(BodyLimitMiddleware)
+    application.add_middleware(ObservabilityMiddleware)
     # 422 不回显 input（治 surrogate/递归炸弹 500）；数据库错误统一 400 兜底
     application.add_exception_handler(RequestValidationError, request_validation_exception_handler)
     # 输入校验错误（值对象/目录/令牌载荷）统一 422：字符串形 detail，与旧路由兜底一致
@@ -95,6 +120,7 @@ def create_app() -> FastAPI:
     application.include_router(reputation_router)
     application.include_router(leaderboard_router)
     application.include_router(discovery_router)
+    application.include_router(metrics_router)
 
     @application.get("/health", tags=["ops"])
     def health() -> dict[str, str]:

@@ -1,4 +1,4 @@
-"""Celery 应用（分支 4，US-REP01）：声誉事件消费方。
+"""Celery 应用（分支 4 / F19）：声誉事件消费方与死信防噪配置。
 
 broker 取 settings.celery_broker_url（默认 redis db1，与身份 refresh token 的
 db0 隔离）。本地运行（Windows 必须 --pool=solo）：
@@ -6,7 +6,8 @@ db0 隔离）。本地运行（Windows 必须 --pool=solo）：
     celery -A app.contexts.reputation.infrastructure.celery_app worker --pool=solo -l info
 
 CI 无 services（D3 处置）：单测以 task_always_eager 直调（不触 broker）；
-worker 真实链路由第十二路暴力测试在本地验证（台账留档）。
+worker 真实链路由第十二路暴力测试与 F19 真实冒烟在本地验证（台账留档）。
+死信队列（settings.celery_dlq_key）与 worker 退出引擎释放信号在 tasks.py 注册。
 """
 
 from __future__ import annotations
@@ -33,6 +34,9 @@ def create_celery_app() -> Celery:
         # 消费侧至少一次：worker 崩溃未 ack 的消息重投；记账幂等由
         # (source, event_id) 唯一索引兜底（v3.1 必修项 3）
         task_acks_late=True,
+        # worker 意外丢失进程时拒绝未完成任务以安全重投；毒载荷由任务体捕获落 DLQ 后
+        # 返回 False 正常 ack 丢弃，避免无限重投风暴（F19）
+        task_reject_on_worker_lost=True,
         # 消除 Celery 5.4+ 启动告警（显式声明启动期重试语义）
         broker_connection_retry_on_startup=True,
     )

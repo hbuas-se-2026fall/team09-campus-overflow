@@ -41,6 +41,12 @@ class Settings(BaseSettings):
     smtp_from_email: str = ""
     smtp_use_tls: bool = True
     smtp_timeout_seconds: float = 10.0
+    # F19 可观测性、结构化日志与 Celery 死信防噪配置
+    metrics_access_token: str = ""
+    log_level: str = "INFO"
+    log_json: bool = True
+    celery_dlq_key: str = "campus:celery:dlq"
+    celery_dlq_max_entries: int = 1000
 
     model_config = SettingsConfigDict(
         env_file=".env",

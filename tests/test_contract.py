@@ -126,8 +126,8 @@ class TestContractCompleteness:
             for method in item
             if method in _METHODS
         ]
-        assert len(paths) == 41, f"paths 数量漂移：期望 41，实际 {len(paths)}"
-        assert len(operations) == 48, f"operations 数量漂移：期望 48，实际 {len(operations)}"
+        assert len(paths) == 42, f"paths 数量漂移：期望 42，实际 {len(paths)}"
+        assert len(operations) == 49, f"operations 数量漂移：期望 49，实际 {len(operations)}"
 
     def test_operation_ids_unique(self, schema: dict[str, Any]) -> None:
         ids = [
@@ -148,10 +148,13 @@ class TestContractCompleteness:
 
 
 class TestContractConventions:
-    """③ 约定：/health 标签与鉴权方案。"""
+    """③ 约定：/health、/metrics 标签与鉴权方案。"""
 
     def test_health_tagged_ops(self, schema: dict[str, Any]) -> None:
         assert schema["paths"]["/health"]["get"]["tags"] == ["ops"]
+
+    def test_metrics_tagged_ops(self, schema: dict[str, Any]) -> None:
+        assert schema["paths"]["/metrics"]["get"]["tags"] == ["ops"]
 
     def test_bearer_security_scheme(self, schema: dict[str, Any]) -> None:
         schemes = schema["components"]["securitySchemes"]
