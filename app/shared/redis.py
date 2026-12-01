@@ -28,3 +28,12 @@ def reset_redis() -> None:
     """丢弃客户端引用（测试清理用）；调用方需先 await aclose()。"""
     global _redis
     _redis = None
+
+
+async def close_redis() -> None:
+    """应用停机时优雅关闭全局 Redis 客户端并重置引用（F19 lifespan 钩子）。"""
+    global _redis
+    if _redis is not None:
+        client = _redis
+        _redis = None
+        await client.aclose()
