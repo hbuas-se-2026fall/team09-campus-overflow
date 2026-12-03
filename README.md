@@ -236,20 +236,33 @@ pnpm install
 pnpm dev          # Vite 默认代理 /api -> http://localhost:8123（可用 VITE_API_TARGET 覆盖）
 ```
 
+### 方式三：生产容器化部署与 Grafana 监控（F20）
+
+完整运维与故障排查指引见 [docs/ops-manual.md](docs/ops-manual.md)：
+
+```bash
+cp deploy/.env.prod.example deploy/.env.prod
+# 替换全部 CHANGE_ME_* 强随机密钥后执行：
+docker compose --env-file deploy/.env.prod -f deploy/docker-compose.prod.yml up -d --build
+docker compose --env-file deploy/.env.prod -f deploy/docker-compose.prod.yml exec api alembic upgrade head
+```
+
+- 包含 6 服务：`db` + `redis` + 非 root `api` + `worker` + `prometheus` + `grafana`；监控端口默认仅绑定 `127.0.0.1`（Prometheus `19090` / Grafana `13000`），前端 Nginx 仅接入 `campus_edge` 反代 `/api/*` 与 `/health`（严禁公网暴露 `/metrics`）。
+
 ---
 
-## 质量门禁与 CI
+## 质量门禁与 CI/CD
 
-仓库通过 [.github/workflows/ci.yml](.github/workflows/ci.yml) 在每次 `push(main)` 与 `pull_request` 执行 `ci` 与 `frontend` 双 Job 门禁：
+仓库通过 [.github/workflows/ci.yml](.github/workflows/ci.yml) 在每次 `push(main)` 与 `pull_request` 执行 `ci` 与 `frontend` 双 Job 门禁，并通过 [.github/workflows/cd.yml](.github/workflows/cd.yml) 执行容器校验/推包/受控部署：
 
 | 端 | 门禁项 | 命令 | 当前实测结果 |
 |:--|:--|:--|:--|
 | 后端 | Lint | `ruff check .` | **0 违规** |
 | 后端 | 严格类型检查 | `mypy app` | `--strict` **0 错误**（185 文件） |
-| 后端 | 单元测试 + 总覆盖率 | `pytest -m "not integration" --cov=app --cov-report=term-missing --cov-fail-under=70` | **505 passed**，总覆盖率 **84.98%**（≥ 70%） |
+| 后端 | 单元测试 + 总覆盖率 | `pytest -m "not integration" --cov=app --cov-report=term-missing --cov-fail-under=70` | **512 passed**，总覆盖率 **84.98%**（≥ 70%） |
 | 后端 | 核心聚合覆盖率 | `python -m coverage report --include="*/domain/*" --fail-under=90` | **94%**（≥ 90%） |
 | 后端 | OpenAPI 防漂移 | `python scripts/export_openapi.py --check` | 与 [openapi.json](openapi.json) 一致（42 paths / 49 ops） |
-| 后端 | 集成与端到端冒烟 | `pytest -m integration`（F19 集成 2 轮 + 跨模块回归 + 真进程 Uvicorn/Worker 冒烟） | F19 集成 2 轮 **2 passed × 2**（3.23s / 2.92s）、跨模块回归 **103 passed**（27.10s）、真实 Uvicorn + Celery Worker 冒烟 **24 请求 + 异步声誉 + 毒载荷 DLQ** 全绿 |
+| 后端 | 阶段 D（`v2.0.0`）全量集成与容器冒烟 | `pytest -m integration` + 6 容器真实冒烟 | 全量真库集成 **240 passed**（586.31s，F01–F20 合计 **752 passed**）；6 容器端到端冒烟 **`[ALL PASS]`**（非 root UID 10001 + Celery 异步 + Prometheus/Grafana 全绿） |
 | 前端 | 类型 / 测试 / 构建 / Lint | `pnpm run typecheck && pnpm run test && pnpm run build && pnpm run lint` | 由 `frontend` Job 门禁保障 |
 
 ---
@@ -267,15 +280,17 @@ CampusOverflow/
 │       ├── identity/                   # 注册 / 登录 / JWT / RBAC 管理 / 校园资料 / 邮箱验证 / 公开名片（F09–F11/F15）
 │       ├── course/                     # 课程目录 / 学生自助选课 / 选课名录 / 只读准入端口（F16）
 │       ├── qa/                         # 问题（关联课程/pg_trgm 检索）/ 回答（编辑/认证）/ 投票 / 采纳 / 评论 / 标签 / 徽章 / 悬赏 / 积分 / 课程榜单 / 内容举报与后台审核（F17–F18）
-│       ├── reputation/                 # 声誉流水 + 排行榜（Redis 缓存 + 展示名）+ Celery 记账（F05/F08/F11）
+│       ├── reputation/                 # 声誉流水 + 排行榜（Redis 缓存 + 展示名）+ Celery 记账与 DLQ 防噪（F05/F08/F11/F19）
 │       └── discovery/                  # 站内通知中心（F04/F11/F14–F15）
 ├── alembic/                            # 数据库版本化迁移脚本（当前 head：78debaff54c7）
+├── deploy/                             # 后端多阶段 Dockerfile、生产 6 容器 Compose、Prometheus 告警与 Grafana 看板（F20）
 ├── frontend/                           # React 18 + TypeScript 5 + Vite 6 前端工程
-├── tests/                              # 架构护栏 / 契约防漂移 / 单元 / 集成 / 验收测试
+├── tests/                              # 架构护栏 / 契约防漂移 / 单元 / 集成 / 部署配置校验测试
 ├── scripts/                            # OpenAPI 导出校验、管理员种子（seed_admin.py）与 Windows 一键启动器源码
-├── docs/                               # 进度表、ADR、领域模型、Sprint 工件、测试台账与工程标准
+├── docs/                               # 进度表、ADR、领域模型、运维手册、技术债报告、Sprint 工件、台账与工程标准
 ├── openapi.json                        # OpenAPI 3.1 单源接口契约
-├── docker-compose.yml                  # 本地 PostgreSQL 16 + Redis 7 编排
+├── sonar-project.properties            # Lab 7 SonarQube 扫描配置（F20）
+├── docker-compose.yml                  # 本地开发 PostgreSQL 16 + Redis 7 编排
 └── CampusOverflow-Launcher.exe         # Windows 一键启动器
 ```
 
@@ -291,7 +306,7 @@ CampusOverflow/
 | 阶段 3 | 核心特性（回答 / 投票 / 采纳 / 评论 / 标签 / 声誉 + Celery / 测试冲刺 / 迭代 5 治理） | **完成** |
 | 增量特性 A/B | `F01–F15`（筛选 / 搜索 / 相关推荐 / 通知 / 榜单 / 徽章 / 悬赏 / 热榜缓存 / 读性能与 `pg_trgm` / 资料与邮箱验证 / 展示名供给与个人主页 / 编辑回答 / 软删除与全链路过滤 / 评论二级回复 / RBAC 扩展与教师认证回答） | **已交付** |
 | 增量特性 C | `F16–F18`（课程上下文与选课 / 问题关联课程与筛选榜单 / 内容举报与管理员后台） | **已交付（`v1.2.0`）** |
-| 阶段 4 上线 | `F19`（可观测性、生命周期与死信防噪）已实现；`F20`（容器化编排、Grafana 与 CD）待推进 | **进行中（`F19` 已完成）** |
+| 阶段 4 上线 | `F19–F20`（Prometheus `/metrics` / 脱敏日志 / `lifespan` / Celery DLQ + 生产 6 容器编排 / Grafana / CD / 运维手册与技术债报告） | **已交付（待合入打 Tag `v2.0.0`）** |
 
 ---
 
@@ -300,16 +315,18 @@ CampusOverflow/
 | 文档 | 内容 |
 |:---|:---|
 | [docs/PROGRESS.md](docs/PROGRESS.md) | 里程碑状态与逐条工程变更记录 |
-| [docs/plan/f-engineering-standard.md](docs/plan/f-engineering-standard.md) | F 系列工程标准、六步法 SOP 与 F01–F20 规划总表 |
+| [docs/plan/f-engineering-standard.md](docs/plan/f-engineering-standard.md) | F 系列工程标准、六步法 SOP 与 F01–F20 总表 |
+| [docs/ops-manual.md](docs/ops-manual.md) | 生产容器化运维手册 v1.0（拓扑 / 启停 / 备份回滚 / 4 类故障 Runbook） |
+| [docs/sprint/tech-debt-report.md](docs/sprint/tech-debt-report.md) | 后端技术债评估与质量门禁报告（v2.0.0） |
 | [docs/adr/](docs/adr) | 4 份架构决策记录（ADR-001 至 ADR-004） |
 | [docs/domain/](docs/domain) | 限界上下文图、聚合清单、统一语言术语表 |
 | [docs/api/api-contract-notes.md](docs/api/api-contract-notes.md) | 前端消费指南、错误形态速查与接口语义口径 |
 | [docs/sprint/](docs/sprint) | 故事地图、Product Backlog、Gherkin 验收标准、PR 评审与 Retro |
-| [docs/test/](docs/test) | 各阶段与 F01–F19 开发测试台账（含并发竞态与暴力测试实证） |
+| [docs/test/](docs/test) | 各阶段与 F01–F20 开发测试台账（含并发竞态与容器冒烟实证） |
 | [docs/plan/phase3-plan.md](docs/plan/phase3-plan.md) | 阶段 3 实施计划 v3 |
 
 ---
 
 ## 当前版本
 
-`v1.2.0+f19` —— 阶段 0–3、增量特性 A/B/C（`F01–F18`）及阶段 4 可观测性基础（`F19`：Prometheus `/metrics`、脱敏 JSON 日志、优雅停机 `lifespan` 与 Celery 有界死信防噪）已实现并过四级门禁，持续推进 `F20` 容器化上线与 Grafana/CD。
+`v2.0.0-rc` —— 阶段 0–4 后端全部功能与工程化交付（`F01–F20`）已实现并通过阶段 D 全量门禁（**752 tests passed** + 6 容器端到端冒烟 `[ALL PASS]`），待 F20 PR 合入后正式标记 `v2.0.0` 并更新 Wiki。

@@ -1,0 +1,184 @@
+name: CD
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+    paths:
+      - "deploy/**"
+      - ".dockerignore"
+      - ".github/workflows/cd.yml"
+      - "requirements.txt"
+  workflow_dispatch:
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE_NAME: ${{ github.repository }}-backend
+
+jobs:
+  build-and-smoke:
+    name: Build Image & Container Stack Smoke
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Prepare ephemeral CI env file & promtool checks
+        run: |
+          METRICS_TOK="ci-prom-$(openssl rand -hex 16)"
+          cat > /tmp/campus-f20-ci.env <<EOF
+          APP_ENV=prod
+          BACKEND_IMAGE=campusoverflow-backend:ci
+          POSTGRES_USER=campus
+          POSTGRES_PASSWORD=ci-pg-$(openssl rand -hex 12)
+          POSTGRES_DB=campus
+          DB_POOL_SIZE=20
+          DB_MAX_OVERFLOW=30
+          DB_POOL_TIMEOUT=10
+          DB_CONNECT_TIMEOUT=5
+          DB_STATEMENT_TIMEOUT_MS=5000
+          DB_LOCK_TIMEOUT_MS=5000
+          JWT_SECRET=ci-jwt-$(openssl rand -hex 24)
+          EMAIL_VERIFY_HMAC_SECRET=ci-hmac-$(openssl rand -hex 24)
+          METRICS_ACCESS_TOKEN=${METRICS_TOK}
+          LEADERBOARD_CACHE_TTL_SECONDS=60
+          LOG_LEVEL=INFO
+          LOG_JSON=true
+          CELERY_DLQ_KEY=campus:celery:dlq
+          CELERY_DLQ_MAX_ENTRIES=1000
+          GRAFANA_ADMIN_USER=admin
+          GRAFANA_ADMIN_PASSWORD=ci-gf-$(openssl rand -hex 12)
+          PROMETHEUS_PORT=19090
+          GRAFANA_PORT=13000
+          EOF
+
+          docker compose --env-file /tmp/campus-f20-ci.env -f deploy/docker-compose.prod.yml config --quiet
+          docker run --rm --entrypoint promtool -v "${{ github.workspace }}/deploy:/etc/prometheus:ro" prom/prometheus:v2.55.1 check rules /etc/prometheus/alert_rules.yml
+          docker run --rm --entrypoint sh -v "${{ github.workspace }}/deploy:/src:ro" prom/prometheus:v2.55.1 -c "cp /src/prometheus.yml /src/alert_rules.yml /tmp/ && printf 'ci-tok' > /tmp/metrics_token && sed -i 's|/etc/prometheus|/tmp|g' /tmp/prometheus.yml && promtool check config /tmp/prometheus.yml"
+
+      - name: Build backend image & verify non-root user
+        run: |
+          docker build -f deploy/Dockerfile.backend -t campusoverflow-backend:ci .
+          uid="$(docker run --rm --entrypoint id campusoverflow-backend:ci -u)"
+          test "$uid" = "10001"
+
+      - name: Start full backend stack & run container smoke
+        run: |
+          docker compose -p campus_ci_f20 --env-file /tmp/campus-f20-ci.env -f deploy/docker-compose.prod.yml up -d --no-build
+          for i in $(seq 1 30); do
+            status="$(docker inspect -f '{{.State.Health.Status}}' campus_ci_f20-api-1 2>/dev/null || true)"
+            if [ "$status" = "healthy" ]; then
+              break
+            fi
+            sleep 2
+          done
+          test "$(docker inspect -f '{{.State.Health.Status}}' campus_ci_f20-api-1)" = "healthy"
+          docker compose -p campus_ci_f20 --env-file /tmp/campus-f20-ci.env -f deploy/docker-compose.prod.yml exec -T api alembic upgrade head
+
+          docker compose -p campus_ci_f20 --env-file /tmp/campus-f20-ci.env -f deploy/docker-compose.prod.yml exec -T api python - <<'PY'
+          import os, urllib.error, urllib.request
+          assert urllib.request.urlopen("http://127.0.0.1:8000/health", timeout=5).status == 200
+          try:
+              urllib.request.urlopen("http://127.0.0.1:8000/metrics", timeout=5)
+              raise AssertionError("/metrics without token should fail")
+          except urllib.error.HTTPError as exc:
+              assert exc.code == 401
+          req = urllib.request.Request(
+              "http://127.0.0.1:8000/metrics",
+              headers={"Authorization": "Bearer " + os.environ["METRICS_ACCESS_TOKEN"]},
+          )
+          body = urllib.request.urlopen(req, timeout=5).read().decode("utf-8")
+          assert "campus_db_pool_size 20.0" in body
+          assert "campus_http_requests_total" in body
+          PY
+
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:19090/-/healthy >/dev/null && curl -fsS http://127.0.0.1:13000/api/health >/dev/null; then
+              break
+            fi
+            sleep 2
+          done
+          target_up=0
+          for i in $(seq 1 20); do
+            if curl -fsS http://127.0.0.1:19090/api/v1/targets | grep -q '"health":"up"'; then
+              target_up=1
+              break
+            fi
+            sleep 2
+          done
+          test "$target_up" = "1"
+          curl -fsS http://127.0.0.1:13000/api/health | grep -q '"database"'
+
+      - name: Tear down CI smoke stack
+        if: always()
+        run: |
+          docker compose -p campus_ci_f20 --env-file /tmp/campus-f20-ci.env -f deploy/docker-compose.prod.yml down -v --remove-orphans || true
+          rm -f /tmp/campus-f20-ci.env
+
+  publish-image:
+    name: Build & Push Backend Image to GHCR
+    needs: build-and-smoke
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Extract Docker metadata
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
+          tags: |
+            type=ref,event=branch
+            type=semver,pattern={{version}}
+            type=sha,prefix=sha-
+
+      - name: Build and push backend image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: deploy/Dockerfile.backend
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+
+  deploy:
+    name: Deploy to Production Host (Optional SSH Target)
+    needs: publish-image
+    if: (startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch') && vars.DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Deploy updated backend stack via SSH
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.DEPLOY_HOST }}
+          username: ${{ secrets.DEPLOY_USER }}
+          key: ${{ secrets.DEPLOY_SSH_KEY }}
+          script: |
+            set -euo pipefail
+            cd "${DEPLOY_APP_DIR:-/opt/campusoverflow}"
+            BACKUP_DIR="/var/backups/campusoverflow"
+            mkdir -p "$BACKUP_DIR"
+            docker compose --env-file deploy/.env.prod -f deploy/docker-compose.prod.yml exec -T db \
+              pg_dump -U "${POSTGRES_USER:-campus}" -Fc "${POSTGRES_DB:-campus}" \
+              > "$BACKUP_DIR/pre_deploy_$(date +%Y%m%d_%H%M%S).dump"
+            docker compose --env-file deploy/.env.prod -f deploy/docker-compose.prod.yml pull api worker
+            docker compose --env-file deploy/.env.prod -f deploy/docker-compose.prod.yml run --rm --no-deps api alembic upgrade head
+            docker compose --env-file deploy/.env.prod -f deploy/docker-compose.prod.yml up -d
+            docker compose --env-file deploy/.env.prod -f deploy/docker-compose.prod.yml exec -T api \
+              python -c "import urllib.request; assert urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=5).status == 200"

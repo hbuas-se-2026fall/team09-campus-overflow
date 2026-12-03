@@ -1,0 +1,54 @@
+groups:
+  - name: campusoverflow-backend-alerts
+    rules:
+      - alert: CampusBackendDown
+        expr: up{job="campus-backend"} == 0
+        for: 1m
+        labels:
+          severity: critical
+          service: campusoverflow-api
+        annotations:
+          summary: "CampusOverflow 后端 API 实例不可达"
+          description: "Prometheus 连续 1 分钟无法抓取 {{ $labels.instance }} 的 /metrics 端点，请检查 api 容器健康状态与网络。"
+
+      - alert: CampusHigh5xxErrorRate
+        expr: |
+          (
+            sum(rate(campus_http_requests_total{status_code=~"5.."}[5m]))
+            /
+            clamp_min(sum(rate(campus_http_requests_total[5m])), 1e-9)
+          ) > 0.01
+        for: 2m
+        labels:
+          severity: critical
+          service: campusoverflow-api
+        annotations:
+          summary: "后端 5xx 错误率超过 1%"
+          description: "最近 5 分钟内 HTTP 5xx 错误率持续高于 1%（当前值 {{ $value | humanizePercentage }}），请排查 API 日志与 DB/Redis 状态。"
+
+      - alert: CampusHighLatencyP95
+        expr: |
+          histogram_quantile(
+            0.95,
+            sum by (le) (rate(campus_http_request_duration_seconds_bucket[5m]))
+          ) > 0.5
+        for: 5m
+        labels:
+          severity: warning
+          service: campusoverflow-api
+        annotations:
+          summary: "后端接口 P95 延迟超过 500ms"
+          description: "最近 5 分钟全站 HTTP P95 延迟达到 {{ $value | humanizeDuration }}，请排查慢 SQL 或连接池排队情况。"
+
+      - alert: CampusDbPoolNearExhaustion
+        expr: |
+          campus_db_pool_size > 0
+          and
+          (campus_db_pool_checked_out / campus_db_pool_size) > 0.85
+        for: 3m
+        labels:
+          severity: warning
+          service: campusoverflow-api
+        annotations:
+          summary: "数据库连接池检出率超过 85%"
+          description: "当前数据库连接池活跃连接数占基础池容量比例达 {{ $value | humanizePercentage }}，请关注 ADR-003 连接预算与长事务。"

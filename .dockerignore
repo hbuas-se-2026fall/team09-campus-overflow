@@ -1,15 +1,46 @@
+# Git 与 IDE
 .git
-.venv
-.mypy_cache
-.pytest_cache
-.ruff_cache
+.gitignore
+.github
+.agents
+.workbuddy-ai
+.screenshots
 .superpowers
 tmp
+
+# 本地 Python 与缓存产物
+.venv
+__pycache__
+*.py[cod]
+*$py.class
+.pytest_cache
+.mypy_cache
+.ruff_cache
+.coverage
+htmlcov
+._pydebs
+
+# 环境变量与本地密钥（严禁打入镜像）
+.env
+.env.*
+deploy/.env*
+*.pem
+id_rsa*
+id_ed25519*
+*.log
+frontend/.env
+frontend/.env.*
+
+# 构建产物不进入上下文；前端源码需要用于 frontend/Dockerfile
 frontend/node_modules
 frontend/dist
 frontend/coverage
 frontend/playwright-report
 frontend/test-results
-frontend/.env
-frontend/.env.*
-!frontend/.env.example
+tests
+docs
+CampusOverflow-Launcher.exe
+scripts/launcher
+*.md
+openapi.json
+docker-compose.yml
