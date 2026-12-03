@@ -186,6 +186,16 @@ class UserSummaryReader(Protocol):
         ...
 
 
+class MentionDirectory(Protocol):
+    """F21：展示名 → 用户 ID 的只读解析端口；未知或重名歧义不返回。"""
+
+    async def resolve_display_names(
+        self, names: Iterable[str]
+    ) -> dict[str, UUID]:
+        """批量解析展示名；返回 名称 → 唯一用户 ID，空输入零 SQL。"""
+        ...
+
+
 class PublicUserProfileReader(Protocol):
     """F11 公开个人主页读取端口（仅投影公开列）。"""
 

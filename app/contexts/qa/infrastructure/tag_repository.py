@@ -6,7 +6,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.contexts.qa.domain.tag import Tag
+from app.contexts.qa.domain.tag import Tag, TagKind
 from app.contexts.qa.infrastructure.models import TagModel
 
 
@@ -24,12 +24,14 @@ class SqlAlchemyTagCatalogRepository:
         # 随用随建（T02）：先按归并键查既有行（key 列唯一索引）
         model = await self._find(tag.key)
         if model is not None:
-            return Tag(value=model.name, id=model.id)
+            return Tag(value=model.name, id=model.id, kind=TagKind(model.kind))
         try:
             # savepoint 隔离插入：并发双插撞唯一索引时仅回滚本 savepoint，
             # 外层事务（含同请求已写的其它标签行）不受影响
             async with self._session.begin_nested():
-                row = TagModel(id=uuid4(), name=tag.value, key=tag.key)
+                row = TagModel(
+                    id=uuid4(), name=tag.value, key=tag.key, kind=tag.kind.value
+                )
                 self._session.add(row)
                 await self._session.flush()
         except IntegrityError:
@@ -38,13 +40,12 @@ class SqlAlchemyTagCatalogRepository:
             model = await self._find(tag.key)
             if model is None:  # 理论不可达（撞唯一索引必有行）；防御性上抛
                 raise
-            return Tag(value=model.name, id=model.id)
-        return Tag(value=tag.value, id=row.id)
+            return Tag(value=model.name, id=model.id, kind=TagKind(model.kind))
+        return Tag(value=tag.value, id=row.id, kind=TagKind(row.kind))
 
-    async def list_all(self) -> list[Tag]:
-        models = (
-            (await self._session.execute(select(TagModel).order_by(TagModel.name)))
-            .scalars()
-            .all()
-        )
-        return [Tag(value=m.name, id=m.id) for m in models]
+    async def list_all(self, kind: TagKind | None = None) -> list[Tag]:
+        stmt = select(TagModel).order_by(TagModel.name)
+        if kind is not None:
+            stmt = stmt.where(TagModel.kind == kind.value)
+        models = (await self._session.execute(stmt)).scalars().all()
+        return [Tag(value=m.name, id=m.id, kind=TagKind(m.kind)) for m in models]

@@ -218,8 +218,18 @@ class TagModel(Base):
     name: Mapped[str] = mapped_column(String(50), nullable=False)
     # 归并键：value.lower() 可能全映射膨胀（≤2 倍），上限取 100
     key: Mapped[str] = mapped_column(String(100), nullable=False)
+    # F18/2.3.2 分类：course / tech / custom；存量行由迁移回填 custom
+    kind: Mapped[str] = mapped_column(
+        String(16), nullable=False, server_default=text("'custom'")
+    )
 
-    __table_args__ = (Index("uq_tags_key", "key", unique=True),)
+    __table_args__ = (
+        Index("uq_tags_key", "key", unique=True),
+        CheckConstraint(
+            "kind IN ('course', 'tech', 'custom')",
+            name="ck_tags_kind",
+        ),
+    )
 
 
 class QuestionTagModel(Base):

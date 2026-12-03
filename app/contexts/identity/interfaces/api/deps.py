@@ -22,6 +22,7 @@ from app.contexts.identity.application.ports import (
     LOGIN_LOCKOUT_WINDOW,
     REFRESH_TOKEN_TTL,
     EmailVerificationStore,
+    MentionDirectory,
     PublicUserProfileReader,
     UserSummaryReader,
     VerificationCodeSender,
@@ -40,6 +41,9 @@ from app.contexts.identity.infrastructure.email_verification_store import (
     RedisEmailVerificationStore,
 )
 from app.contexts.identity.infrastructure.login_attempt_guard import RedisLoginAttemptGuard
+from app.contexts.identity.infrastructure.mention_directory import (
+    SqlAlchemyMentionDirectory,
+)
 from app.contexts.identity.infrastructure.password_hasher import BcryptPasswordHasher
 from app.contexts.identity.infrastructure.refresh_store import RedisRefreshTokenStore
 from app.contexts.identity.infrastructure.repository import SqlAlchemyUserRepository
@@ -135,6 +139,11 @@ def get_public_user_profile_reader(session: SessionDep) -> PublicUserProfileRead
     return SqlAlchemyUserSummaryReader(session)
 
 
+def get_mention_directory(session: SessionDep) -> MentionDirectory:
+    """F21 公开供给面：跨上下文按展示名解析用户 ID（只读、最小披露）。"""
+    return SqlAlchemyMentionDirectory(session)
+
+
 def build_get_public_profile_use_case(
     reader: PublicUserProfileReader,
 ) -> GetPublicUserProfileUseCase:
@@ -153,6 +162,9 @@ UserRepo = Annotated[UserRepository, Depends(get_user_repository)]
 UserSummaryReaderDep = Annotated[UserSummaryReader, Depends(get_user_summary_reader)]
 PublicUserProfileReaderDep = Annotated[
     PublicUserProfileReader, Depends(get_public_user_profile_reader)
+]
+MentionDirectoryDep = Annotated[
+    MentionDirectory, Depends(get_mention_directory)
 ]
 
 

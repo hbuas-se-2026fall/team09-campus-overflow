@@ -51,6 +51,7 @@ from app.contexts.qa.interfaces.api.deps import (
     BountyServiceDep,
     CommentRepo,
     CourseAccessReaderDep,
+    MentionNotifierDep,
     NotificationWriterDep,
     QuestionRepo,
     TagCatalogRepo,
@@ -87,8 +88,9 @@ async def ask_question(
     questions: QuestionRepo,
     tags: TagCatalogRepo,
     course_reader: CourseAccessReaderDep,
+    mention_notifier: MentionNotifierDep,
 ) -> QuestionResponse:
-    use_case = AskQuestionUseCase(questions, tags, course_reader)
+    use_case = AskQuestionUseCase(questions, tags, course_reader, mention_notifier)
     question = await use_case.execute(
         AskQuestionCommand(
             title=payload.title,
@@ -415,8 +417,11 @@ async def post_answer(
     questions: QuestionRepo,
     answers: AnswerRepo,
     notification_writer: NotificationWriterDep,
+    mention_notifier: MentionNotifierDep,
 ) -> AnswerResponse:
-    use_case = PostAnswerUseCase(questions, answers, notification_writer)
+    use_case = PostAnswerUseCase(
+        questions, answers, notification_writer, mention_notifier
+    )
     answer = await use_case.execute(
         PostAnswerCommand(
             question_id=question_id,
@@ -496,6 +501,7 @@ async def comment_question(
     answers: AnswerRepo,
     comments: CommentRepo,
     notification_writer: NotificationWriterDep,
+    mention_notifier: MentionNotifierDep,
 ) -> CommentResponse:
     return await create_comment_on_target(
         CommentTarget.QUESTION,
@@ -507,4 +513,5 @@ async def comment_question(
         answers,
         comments,
         notification_writer,
+        mention_notifier,
     )

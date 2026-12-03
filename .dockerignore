@@ -1,0 +1,39 @@
+# Git 与 IDE
+.git
+.gitignore
+.github
+.agents
+.workbuddy-ai
+.screenshots
+
+# 本地 Python 与缓存产物
+.venv
+__pycache__
+*.py[cod]
+*$py.class
+.pytest_cache
+.mypy_cache
+.ruff_cache
+.coverage
+htmlcov
+._pydebs
+
+# 环境变量与本地密钥（严禁打入镜像）
+.env
+.env.*
+deploy/.env*
+*.pem
+id_rsa*
+id_ed25519*
+Gzy13277260123*
+*.log
+
+# 前端、文档、测试与本地启动器（后端镜像零需携带）
+frontend
+tests
+docs
+CampusOverflow-Launcher.exe
+scripts/launcher
+*.md
+openapi.json
+docker-compose.yml

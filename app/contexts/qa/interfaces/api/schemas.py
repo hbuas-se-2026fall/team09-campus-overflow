@@ -12,6 +12,7 @@ from app.contexts.qa.domain.report import (
     ReportStatus,
     ReportTargetType,
 )
+from app.contexts.qa.domain.tag import TagKind
 from app.shared.errors import DomainValidationError
 from app.shared.text_validation import reject_unsafe_text
 
@@ -120,10 +121,31 @@ class QuestionListItem(BaseModel):
     course_name: str | None = None
 
 
+class TagItem(BaseModel):
+    """标签目录项（2.3.2 分类）：id + 显示名 + course/tech/custom。"""
+
+    id: UUID
+    name: str
+    kind: TagKind
+
+
 class TagListResponse(BaseModel):
-    """标签目录响应（US-T01，访客可用）：码点序、同名唯一（T02）。"""
+    """标签目录响应（US-T01，访客可用）：码点序、同名唯一（T02）。
+
+    `tags` 保留原有纯字符串形态（前端兼容）；`items` 为增量分类视图。
+    """
 
     tags: list[str]
+    items: list[TagItem] = Field(default_factory=list)
+
+
+class CreateTagRequest(BaseModel):
+    """POST /api/v1/tags：确保标签存在并指定分类。"""
+
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    name: str = Field(min_length=1, max_length=50)
+    kind: TagKind = TagKind.CUSTOM
 
 
 class QuestionListResponse(BaseModel):
@@ -332,6 +354,10 @@ class ReportResponse(BaseModel):
     reporter_name: str
     target_type: ReportTargetType
     target_id: UUID
+    target_question_id: UUID | None = None
+    target_title: str | None = None
+    target_body: str | None = None
+    target_is_deleted: bool | None = None
     reason: str
     status: ReportStatus
     resolution_action: ReportAction | None = None

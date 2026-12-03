@@ -127,7 +127,7 @@ class TestContractCompleteness:
             if method in _METHODS
         ]
         assert len(paths) == 42, f"paths 数量漂移：期望 42，实际 {len(paths)}"
-        assert len(operations) == 49, f"operations 数量漂移：期望 49，实际 {len(operations)}"
+        assert len(operations) == 50, f"operations 数量漂移：期望 50，实际 {len(operations)}"
 
     def test_operation_ids_unique(self, schema: dict[str, Any]) -> None:
         ids = [
@@ -317,6 +317,10 @@ class TestContractConventions:
             "reporter_name",
             "target_type",
             "target_id",
+            "target_question_id",
+            "target_title",
+            "target_body",
+            "target_is_deleted",
             "reason",
             "status",
             "resolution_action",

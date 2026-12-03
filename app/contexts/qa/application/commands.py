@@ -25,6 +25,15 @@ class AskQuestionCommand:
 
 
 @dataclass(frozen=True, slots=True)
+class CreateTagCommand:
+    """创建/确保目录标签（2.3.2 分类）：课程标签仅教职/管理员可建。"""
+
+    name: str
+    kind: str
+    actor_role: str
+
+
+@dataclass(frozen=True, slots=True)
 class PostAnswerCommand:
     """回答用例的输入命令。author_id 来自认证依赖，绝不来自请求体（US-A01）。"""
 

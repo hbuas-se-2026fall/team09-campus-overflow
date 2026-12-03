@@ -57,6 +57,63 @@ def _question_payload(**overrides: Any) -> dict[str, Any]:
     return payload
 
 
+async def test_create_classified_tag_and_filter_catalog(
+    client: httpx.AsyncClient,
+) -> None:
+    token = await _register_and_login(client)
+    name = f"tech-{uuid.uuid4().hex[:8]}"
+    created = await client.post(
+        "/api/v1/tags",
+        json={"name": name, "kind": "tech"},
+        headers=_auth(token),
+    )
+    assert created.status_code == 200, created.text
+    assert created.json()["kind"] == "tech"
+
+    listing = await client.get("/api/v1/tags?kind=tech")
+    assert listing.status_code == 200
+    body = listing.json()
+    assert name in body["tags"]
+    item = next(i for i in body["items"] if i["name"] == name)
+    assert item["kind"] == "tech"
+
+    custom_only = await client.get("/api/v1/tags?kind=course")
+    assert name not in custom_only.json()["tags"]
+
+
+async def test_create_course_tag_requires_staff_and_kind_is_validated(
+    client: httpx.AsyncClient,
+) -> None:
+    token = await _register_and_login(client)
+    forbidden = await client.post(
+        "/api/v1/tags",
+        json={"name": f"course-{uuid.uuid4().hex[:8]}", "kind": "course"},
+        headers=_auth(token),
+    )
+    assert forbidden.status_code == 403, forbidden.text
+
+    invalid = await client.post(
+        "/api/v1/tags",
+        json={"name": f"bad-{uuid.uuid4().hex[:8]}", "kind": "unknown"},
+        headers=_auth(token),
+    )
+    assert invalid.status_code == 422, invalid.text
+
+    conflict_name = f"conflict-{uuid.uuid4().hex[:8]}"
+    first = await client.post(
+        "/api/v1/tags",
+        json={"name": conflict_name, "kind": "tech"},
+        headers=_auth(token),
+    )
+    assert first.status_code == 200, first.text
+    conflict = await client.post(
+        "/api/v1/tags",
+        json={"name": conflict_name, "kind": "custom"},
+        headers=_auth(token),
+    )
+    assert conflict.status_code == 409, conflict.text
+
+
 async def test_ask_with_tags_returns_canonical_list(client: httpx.AsyncClient) -> None:
     token = await _register_and_login(client)
     resp = await client.post(

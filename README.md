@@ -10,8 +10,8 @@
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-4169E1?logo=postgresql&logoColor=white)
 ![Redis](https://img.shields.io/badge/Redis-7-DC382D?logo=redis&logoColor=white)
 ![React](https://img.shields.io/badge/React-18%20%2B%20TS%205-61DAFB?logo=react&logoColor=black)
-![OpenAPI](https://img.shields.io/badge/OpenAPI%203.1-42%20paths%20%2F%2049%20ops-6BA539?logo=openapiinitiative&logoColor=white)
-![Coverage](https://img.shields.io/badge/Coverage-84.98%25%20(domain%2094%25)-brightgreen)
+![OpenAPI](https://img.shields.io/badge/OpenAPI%203.1-42%20paths%20%2F%2050%20ops-6BA539?logo=openapiinitiative&logoColor=white)
+![Coverage](https://img.shields.io/badge/Coverage-84.34%25%20(domain%2094%25)-brightgreen)
 
 [核心特性](#-核心特性) · [架构设计](#-架构设计) · [API 契约](#-api-契约与端点一览) · [快速开始](#-快速开始) · [质量门禁](#-质量门禁与-ci) · [项目结构](#-目录结构) · [文档索引](#-文档索引)
 
@@ -33,9 +33,9 @@
 |:---|:---|
 | **身份与认证（`identity`）** | 学生（学号 + 邮箱）/ 教师（工号）分流注册（bcrypt 哈希，严禁自助提权）；JWT 双令牌（Access 15min + Refresh 7d Redis `GETDEL` 原子轮换与吊销）+ 基于 DB 实时角色的 4 角色 RBAC（`student`/`teacher`/`ta`/`admin`）与管理员用户管理端点；登录失败锁定（5 次/15min → `423`）；校园资料局部更新（`UNSET` 哨兵 + 显式 `null` 清空）；HMAC + Redis Lua 邮箱验证码；公开个人名片最小披露与批量展示名供给面 |
 | **课程与选课（`course`）** | 课程公开分页与学期筛选（单源大写归一 `CourseCode` + `teacher_name` 回填）；教师/管理员建课；学生自助选课（重复选课 409）；教职查看选课学生名录（最小披露）；暴露窄只读已发布语言 `CourseAccessReader` 供问答上下文消费 |
-| **问答、审核与检索（`qa`）** | 提问（可选关联已选修课程、至多 5 个标签）、编辑（含课程绑定/解绑）与终态关闭（关闭后全互动冻结）；问题/回答软删除与全链路过滤；多维筛选（标签 AND、`course_id`、状态、时区闭区间、`latest`/`votes` 排序）与 `pg_trgm` GIN 全文模糊检索；标签共现相关问题推荐与公开课程贡献榜单；回答（含编辑与教师/助教/管理员幂等认证）、一人一票防并发投票、一题一采纳（部分唯一索引兜底）；问题/回答评论与严格二级回复；内容举报与管理员审核后台（部分唯一判重、3×2 处置策略、联动退还悬赏） |
+| **问答、审核与检索（`qa`）** | 提问（可选关联已选修课程、至多 5 个标签）、编辑（含课程绑定/解绑）与终态关闭（关闭后全互动冻结）；问题/回答软删除与全链路过滤；多维筛选（标签 AND、`course_id`、状态、时区闭区间、`latest`/`votes` 排序）与 `pg_trgm` GIN 全文模糊检索；标签目录支持 `course`/`tech`/`custom` 三分类与分类筛选；标签共现相关问题推荐与公开课程贡献榜单；回答（含编辑与教师/助教/管理员幂等认证）、一人一票防并发投票、一题一采纳（部分唯一索引兜底）；问题/回答评论与严格二级回复；内容举报与管理员审核后台（部分唯一判重、3×2 处置策略、联动退还悬赏） |
 | **激励与成长（`qa` + `reputation`）** | 教师初始积分与悬赏生命周期（发起冻结 → 采纳结算 → 关贴/删题退款）；Celery 异步声誉记账（`(source, event_id)` 唯一索引幂等 + `acks_late`）；周/月/学期净得分排行榜（`Asia/Shanghai` 窗口 + `RANK()` 竞争排名 + 60s Redis 热榜缓存与故障降级）；实时用户徽章（回答数/采纳率/最长连续活跃） |
-| **站内通知（`discovery`）** | 新回答、回答被采纳、回答被认证（`answer_verified`）、新评论、评论二级回复（同人去重、跳过自操作）同事务幂等写入；分页列表、未读筛选、单条/全部已读、未读计数，携带 `question_id` 与实时 `actor_name` |
+| **站内通知（`discovery`）** | 新回答、回答被采纳、回答被认证（`answer_verified`）、新评论、评论二级回复、`@展示名` 提醒（同人去重、跳过自操作、未知/重名静默忽略）同事务幂等写入；分页列表、未读筛选、单条/全部已读、未读计数，携带 `question_id` 与实时 `actor_name` |
 | **可观测性与韧性（`platform` + `shared`）** | Prometheus `/metrics`（独立 `CollectorRegistry`、HTTP RED 与 DB 连接池指标、D2 Bearer/回环守卫、纯 ASGI `ObservabilityMiddleware` 透传 `X-Request-ID` 与高基数路由归并）；`loguru` 统一结构化脱敏 JSON 日志；FastAPI `lifespan` 优雅释放 Redis/AsyncEngine；Celery 有界 Redis 死信防噪与 worker 退出清理 |
 | **契约与前端（`frontend`）** | 契约优先开发（[openapi.json](openapi.json) 与代码 CI 防漂移校验）；React 18 + TypeScript + Ant Design + React Query + Zustand 实现注册、登录、问题广场、详情互动、提问、标签与个人声誉页 |
 
@@ -100,7 +100,7 @@ flowchart LR
 
 ## API 契约与端点一览
 
-后端已交付 **42 条路径 / 49 个操作**，契约单源见根目录 [openapi.json](openapi.json)，完整参数与错误码语义见 [docs/api/api-contract-notes.md](docs/api/api-contract-notes.md)。
+后端已交付 **42 条路径 / 50 个操作**，契约单源见根目录 [openapi.json](openapi.json)，完整参数与错误码语义见 [docs/api/api-contract-notes.md](docs/api/api-contract-notes.md)。
 
 | 业务域 | 端点摘要 | 关键能力 |
 |:---|:---|:---|
@@ -108,12 +108,12 @@ flowchart LR
 | **课程与榜单** | 5 个端点 | 课程公开分页与学期筛选、教师/管理员建课、学生自助选课、教职查看选课学生（最小披露）、课程贡献排行榜 |
 | **问答与互动** | 17 个端点 | 提问/列表（多维筛选 + 课程筛选 + `pg_trgm` 搜索）/详情/相关推荐/编辑（含课程绑定解绑）/关闭/软删除（全链路过滤）、回答（含编辑、软删除与教师/助教认证）、投票、评论、采纳 |
 | **举报与审核** | 3 个端点 | 内容举报提交（限 `question`/`answer`，部分唯一判重 409）、管理员分页查询（默认 `pending` / 支持 `status=all`）与 3×2 处置（`dismiss`/`close_question`/`soft_delete`） |
-| **标签/徽章/悬赏/积分** | 5 个端点 | 标签目录、公开用户徽章统计、教师悬赏发起与查询、个人积分余额与流水 |
+| **标签/徽章/悬赏/积分** | 6 个端点 | 标签目录（可按三分类过滤）、分类标签创建、公开用户徽章统计、教师悬赏发起与查询、个人积分余额与流水 |
 | **声誉与榜单** | 2 个端点 | 本人声誉流水（他人 `403`）、公开周期排行榜（Redis 60s 缓存 + 实时展示名） |
 | **通知与运维** | 6 个端点 | 通知列表/未读数/单条已读/全部已读、`/health` 存活探针、`/metrics` Prometheus 指标（受 Bearer/回环守卫保护） |
 
 <details>
-<summary><strong>点击展开全部 42 条路径 / 49 个操作明细</strong></summary>
+<summary><strong>点击展开全部 42 条路径 / 50 个操作明细</strong></summary>
 
 | 域 | 端点 | 说明 |
 |:---|:---|:---|
@@ -153,7 +153,8 @@ flowchart LR
 | 举报 | `POST /api/v1/reports` | 提交内容举报（登录用户；仅限 `question`/`answer`，已删 404，待处理重复 409） |
 | | `GET /api/v1/admin/reports` | 管理员分页查看举报列表（需 `admin`；`status` 默认 `pending`，支持 `all`/`resolved`/`dismissed` 与 `target_type` 筛选，回填展示名） |
 | | `POST /api/v1/admin/reports/{report_id}/resolve` | 管理员处置举报（需 `admin`；支持 `dismiss`/`close_question`/`soft_delete`，已处理 409，回答禁关贴 422） |
-| 标签 | `GET /api/v1/tags` | 标签目录（访客可用，码点序、同名唯一归并） |
+| 标签 | `GET /api/v1/tags` | 标签目录（访客可用，码点序、同名唯一归并；`kind=course|tech|custom` 过滤，`items` 含分类） |
+| | `POST /api/v1/tags` | 创建/确保分类标签（登录用户；`course` 仅 `teacher`/`ta`/`admin`，同名异类 409） |
 | 徽章 | `GET /api/v1/users/{user_id}/badges` | 用户徽章与活跃统计（公开；回答数/采纳率/最长连续活跃） |
 | 悬赏 | `POST /api/v1/questions/{question_id}/bounty` | 发起教师悬赏（仅教师 403；关闭/已采纳/余额不足/重复悬赏 409） |
 | | `GET /api/v1/questions/{question_id}/bounty` | 查询进行中的悬赏（公开；无则 `null`） |
@@ -236,20 +237,33 @@ pnpm install
 pnpm dev          # Vite 默认代理 /api -> http://localhost:8123（可用 VITE_API_TARGET 覆盖）
 ```
 
+### 方式三：生产容器化部署与 Grafana 监控（F20）
+
+完整运维与故障排查指引见 [docs/ops-manual.md](docs/ops-manual.md)：
+
+```bash
+cp deploy/.env.prod.example deploy/.env.prod
+# 替换全部 CHANGE_ME_* 强随机密钥后执行：
+docker compose --env-file deploy/.env.prod -f deploy/docker-compose.prod.yml up -d --build
+docker compose --env-file deploy/.env.prod -f deploy/docker-compose.prod.yml exec api alembic upgrade head
+```
+
+- 包含 6 服务：`db` + `redis` + 非 root `api` + `worker` + `prometheus` + `grafana`；监控端口默认仅绑定 `127.0.0.1`（Prometheus `19090` / Grafana `13000`），前端 Nginx 仅接入 `campus_edge` 反代 `/api/*` 与 `/health`（严禁公网暴露 `/metrics`）。
+
 ---
 
-## 质量门禁与 CI
+## 质量门禁与 CI/CD
 
-仓库通过 [.github/workflows/ci.yml](.github/workflows/ci.yml) 在每次 `push(main)` 与 `pull_request` 执行 `ci` 与 `frontend` 双 Job 门禁：
+仓库通过 [.github/workflows/ci.yml](.github/workflows/ci.yml) 在每次 `push(main)` 与 `pull_request` 执行 `ci` 与 `frontend` 双 Job 门禁，并通过 [.github/workflows/cd.yml](.github/workflows/cd.yml) 执行容器校验/推包/受控部署：
 
 | 端 | 门禁项 | 命令 | 当前实测结果 |
 |:--|:--|:--|:--|
 | 后端 | Lint | `ruff check .` | **0 违规** |
-| 后端 | 严格类型检查 | `mypy app` | `--strict` **0 错误**（185 文件） |
-| 后端 | 单元测试 + 总覆盖率 | `pytest -m "not integration" --cov=app --cov-report=term-missing --cov-fail-under=70` | **505 passed**，总覆盖率 **84.98%**（≥ 70%） |
+| 后端 | 严格类型检查 | `mypy app` | `--strict` **0 错误**（190 文件） |
+| 后端 | 单元测试 + 总覆盖率 | `pytest -m "not integration" --cov=app --cov-report=term-missing --cov-fail-under=70` | **529 passed**，总覆盖率 **84.34%**（≥ 70%） |
 | 后端 | 核心聚合覆盖率 | `python -m coverage report --include="*/domain/*" --fail-under=90` | **94%**（≥ 90%） |
-| 后端 | OpenAPI 防漂移 | `python scripts/export_openapi.py --check` | 与 [openapi.json](openapi.json) 一致（42 paths / 49 ops） |
-| 后端 | 集成与端到端冒烟 | `pytest -m integration`（F19 集成 2 轮 + 跨模块回归 + 真进程 Uvicorn/Worker 冒烟） | F19 集成 2 轮 **2 passed × 2**（3.23s / 2.92s）、跨模块回归 **103 passed**（27.10s）、真实 Uvicorn + Celery Worker 冒烟 **24 请求 + 异步声誉 + 毒载荷 DLQ** 全绿 |
+| 后端 | OpenAPI 防漂移 | `python scripts/export_openapi.py --check` | 与 [openapi.json](openapi.json) 一致（42 paths / 50 ops） |
+| 后端 | 全量集成与容器冒烟 | `pytest -m integration` + 6 容器真实冒烟 | 全量真库集成 **244 passed**（384.47s，F01–F22 合计 **773 passed**）；F20 阶段 6 容器端到端冒烟 **`[ALL PASS]`**（非 root UID 10001 + Celery 异步 + Prometheus/Grafana 全绿） |
 | 前端 | 类型 / 测试 / 构建 / Lint | `pnpm run typecheck && pnpm run test && pnpm run build && pnpm run lint` | 由 `frontend` Job 门禁保障 |
 
 ---
@@ -267,15 +281,17 @@ CampusOverflow/
 │       ├── identity/                   # 注册 / 登录 / JWT / RBAC 管理 / 校园资料 / 邮箱验证 / 公开名片（F09–F11/F15）
 │       ├── course/                     # 课程目录 / 学生自助选课 / 选课名录 / 只读准入端口（F16）
 │       ├── qa/                         # 问题（关联课程/pg_trgm 检索）/ 回答（编辑/认证）/ 投票 / 采纳 / 评论 / 标签 / 徽章 / 悬赏 / 积分 / 课程榜单 / 内容举报与后台审核（F17–F18）
-│       ├── reputation/                 # 声誉流水 + 排行榜（Redis 缓存 + 展示名）+ Celery 记账（F05/F08/F11）
+│       ├── reputation/                 # 声誉流水 + 排行榜（Redis 缓存 + 展示名）+ Celery 记账与 DLQ 防噪（F05/F08/F11/F19）
 │       └── discovery/                  # 站内通知中心（F04/F11/F14–F15）
-├── alembic/                            # 数据库版本化迁移脚本（当前 head：78debaff54c7）
+├── alembic/                            # 数据库版本化迁移脚本（当前 head：2b7c9d1e4f60）
+├── deploy/                             # 后端多阶段 Dockerfile、生产 6 容器 Compose、Prometheus 告警与 Grafana 看板（F20）
 ├── frontend/                           # React 18 + TypeScript 5 + Vite 6 前端工程
-├── tests/                              # 架构护栏 / 契约防漂移 / 单元 / 集成 / 验收测试
+├── tests/                              # 架构护栏 / 契约防漂移 / 单元 / 集成 / 部署配置校验测试
 ├── scripts/                            # OpenAPI 导出校验、管理员种子（seed_admin.py）与 Windows 一键启动器源码
-├── docs/                               # 进度表、ADR、领域模型、Sprint 工件、测试台账与工程标准
+├── docs/                               # 进度表、ADR、领域模型、运维手册、技术债报告、Sprint 工件、台账与工程标准
 ├── openapi.json                        # OpenAPI 3.1 单源接口契约
-├── docker-compose.yml                  # 本地 PostgreSQL 16 + Redis 7 编排
+├── sonar-project.properties            # Lab 7 SonarQube 扫描配置（F20）
+├── docker-compose.yml                  # 本地开发 PostgreSQL 16 + Redis 7 编排
 └── CampusOverflow-Launcher.exe         # Windows 一键启动器
 ```
 
@@ -291,7 +307,8 @@ CampusOverflow/
 | 阶段 3 | 核心特性（回答 / 投票 / 采纳 / 评论 / 标签 / 声誉 + Celery / 测试冲刺 / 迭代 5 治理） | **完成** |
 | 增量特性 A/B | `F01–F15`（筛选 / 搜索 / 相关推荐 / 通知 / 榜单 / 徽章 / 悬赏 / 热榜缓存 / 读性能与 `pg_trgm` / 资料与邮箱验证 / 展示名供给与个人主页 / 编辑回答 / 软删除与全链路过滤 / 评论二级回复 / RBAC 扩展与教师认证回答） | **已交付** |
 | 增量特性 C | `F16–F18`（课程上下文与选课 / 问题关联课程与筛选榜单 / 内容举报与管理员后台） | **已交付（`v1.2.0`）** |
-| 阶段 4 上线 | `F19`（可观测性、生命周期与死信防噪）已实现；`F20`（容器化编排、Grafana 与 CD）待推进 | **进行中（`F19` 已完成）** |
+| 阶段 4 上线 | `F19–F20`（Prometheus `/metrics` / 脱敏日志 / `lifespan` / Celery DLQ + 生产 6 容器编排 / Grafana / CD / 运维手册与技术债报告） | **已交付（待合入打 Tag `v2.0.0`）** |
+| 后端补齐 | `F21–F22`（`@展示名` 提醒 / 标签 `course`/`tech`/`custom` 三分类 + `POST /tags`） | **已交付（本地集成分支）** |
 
 ---
 
@@ -300,16 +317,18 @@ CampusOverflow/
 | 文档 | 内容 |
 |:---|:---|
 | [docs/PROGRESS.md](docs/PROGRESS.md) | 里程碑状态与逐条工程变更记录 |
-| [docs/plan/f-engineering-standard.md](docs/plan/f-engineering-standard.md) | F 系列工程标准、六步法 SOP 与 F01–F20 规划总表 |
+| [docs/plan/f-engineering-standard.md](docs/plan/f-engineering-standard.md) | F 系列工程标准、六步法 SOP 与 F01–F22 总表 |
+| [docs/ops-manual.md](docs/ops-manual.md) | 生产容器化运维手册 v1.0（拓扑 / 启停 / 备份回滚 / 4 类故障 Runbook） |
+| [docs/sprint/tech-debt-report.md](docs/sprint/tech-debt-report.md) | 后端技术债评估与质量门禁报告（v2.0.0） |
 | [docs/adr/](docs/adr) | 4 份架构决策记录（ADR-001 至 ADR-004） |
 | [docs/domain/](docs/domain) | 限界上下文图、聚合清单、统一语言术语表 |
 | [docs/api/api-contract-notes.md](docs/api/api-contract-notes.md) | 前端消费指南、错误形态速查与接口语义口径 |
 | [docs/sprint/](docs/sprint) | 故事地图、Product Backlog、Gherkin 验收标准、PR 评审与 Retro |
-| [docs/test/](docs/test) | 各阶段与 F01–F19 开发测试台账（含并发竞态与暴力测试实证） |
+| [docs/test/](docs/test) | 各阶段与 F01–F22 开发测试台账（含并发竞态与容器冒烟实证） |
 | [docs/plan/phase3-plan.md](docs/plan/phase3-plan.md) | 阶段 3 实施计划 v3 |
 
 ---
 
 ## 当前版本
 
-`v1.2.0+f19` —— 阶段 0–3、增量特性 A/B/C（`F01–F18`）及阶段 4 可观测性基础（`F19`：Prometheus `/metrics`、脱敏 JSON 日志、优雅停机 `lifespan` 与 Celery 有界死信防噪）已实现并过四级门禁，持续推进 `F20` 容器化上线与 Grafana/CD。
+`v2.1.0-backend` —— 阶段 0–4 后端功能与工程化交付（`F01–F20`）及后端补齐（`F21` @提醒 / `F22` 标签三分类）已实现；当前集成分支单测 **529 passed**、全量真库集成 **244 passed**（合计 **773**）、覆盖率 **84.34%**（domain **94%**）、契约 **42 paths / 50 ops**。F20 部署工程与 F18 举报预览修复已合入集成分支，前端页面与线上部署仍按前端/运维排期推进。
