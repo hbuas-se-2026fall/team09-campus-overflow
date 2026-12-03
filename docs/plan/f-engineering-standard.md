@@ -1,6 +1,6 @@
 # CampusOverflow · F 系列工程标准与研发规范（F01–F20）
 
-> 适用范围：阶段 3 增量扩展与阶段 4 上线交付的全部 `Fxx` 特性工程（已交付 `F01–F18`，规划中 `F19–F20` 及顺接 `F21`）。
+> 适用范围：阶段 3 增量扩展与阶段 4 上线交付的全部 `Fxx` 特性工程（已交付 `F01–F19`，规划中 `F20` 及顺接 `F21`）。
 > 上位约束：[GOALS.md](../../GOALS.md)、[.github/workflows/ci.yml](../../.github/workflows/ci.yml)、[tests/test_architecture.py](../../tests/test_architecture.py)、[docs/sprint/review-checklist.md](../sprint/review-checklist.md)。
 
 ---
@@ -123,7 +123,7 @@
 
 ## 五、F01–F20 全量工程总表
 
-### 1. 已交付基线（F01–F18）
+### 1. 已交付基线（F01–F19）
 
 | 编号 | 名称 | 上下文 | 关键交付与修补 | 迁移 | 台账 |
 |:---|:---|:---|:---|:---|:---|
@@ -145,21 +145,21 @@
 | **F16** | 重建 `course` 上下文与选课 | `course` | 四层重构与零跨上下文外键（`courses`/`enrollments`）；`CourseCode` 单源大写归一、`CourseName`/`Semester` 单行清洗；`GET/POST /api/v1/courses`、`POST /api/v1/courses/{course_id}/enroll`、`GET /api/v1/courses/{course_id}/students`（全角色权限矩阵 + F11 展示名回填 + 最小披露）；暴露窄只读已发布语言 `CourseAccessReaderDep` 供 F17 消费 | `965519fef7b7` | [F16-course-context.md](../test/F16-course-context.md) |
 | **F17** | 问题关联课程与课程筛选/榜单 | `qa`（消费 `course`） | `questions` 增可空 `course_id`（零跨上下文外键）；`AskQuestionUseCase`/`EditQuestionUseCase` 应用层单源准入（选课学生/跨课教职/缺课 404/未选 403/解绑 `null`）；`GET /questions?course_id=...` 组合筛选与批量 `IN` 回填 `course_name`；`GET /api/v1/courses/{course_id}/leaderboard` 只读聚合（`RANK()`、防多票膨胀、剔除软删、零耦合 `reputation_ledgers`） | `13a011cb2db6` | [F17-question-course.md](../test/F17-question-course.md) |
 | **F18** | 内容举报与管理员后台 | `qa` | 新增 `reports` 表（目标限 `question`/`answer`、部分唯一索引防并发重复 `pending` 409）；`POST /api/v1/reports`、`GET /api/v1/admin/reports`、`POST /api/v1/admin/reports/{report_id}/resolve`（3×2 处置矩阵策略注册 + 条件 `UPDATE` + `close_question`/`soft_delete` 同事务退还悬赏） | `78debaff54c7` | [F18-reports-admin.md](../test/F18-reports-admin.md) |
+| **F19** | 可观测性、生命周期与死信防噪 | `platform` + `shared` + `reputation` | `app/platform/http/metrics.py` 挂载 `/metrics`（独立 `CollectorRegistry`、HTTP RED + DB 连接池指标、D2 Bearer/回环守卫、纯 ASGI `ObservabilityMiddleware` 高基数防爆与 `X-Request-ID`）；`app/shared/log_sanitizer.py` + `app/platform/logging.py` 单源脱敏 JSON 日志；`app/main.py` 接入 `lifespan` 优雅释放 Redis/AsyncEngine；Celery 补有界 Redis 死信队列（`LPUSH`+`LTRIM`）防毒载荷刷屏及 worker 退出释放引擎 | 无 | [F19-observability.md](../test/F19-observability.md) |
 
-> 当前基线契约规模：**41 paths / 48 operations**（[openapi.json](../../openapi.json)），CI 单测 **479 passed**（总覆盖率 **84.44%**，domain **94%**）；F18 定向集成与并发连续 2 轮 **4 passed × 2**（25.92s / 25.90s），真实 Uvicorn 冒烟 **40 HTTP 请求全绿**；阶段 C（`v1.2.0`）全量真库集成回归 **238 passed**（441.11s，F01–F18 合计 **717 passed**）。
+> 当前基线契约规模：**42 paths / 49 operations**（[openapi.json](../../openapi.json)），CI 单测 **505 passed**（总覆盖率 **84.98%**，domain **94%**）；F19 集成测试连续 2 轮 **2 passed × 2**（3.23s / 2.92s），跨模块关联回归 **103 passed**（27.10s），真实 Uvicorn + Celery Worker（`--pool=solo`）冒烟 **24 HTTP 请求（含原始 TCP 非 ASCII Bearer 401 探针）+ 真实异步声誉 + 毒载荷落 DLQ** 全绿。
 
 ---
 
-### 2. 后续规划路线图（F19–F20，顺接 F21）
+### 2. 后续规划路线图（F20，顺接 F21）
 
-> 阶段 A（F08–F11）、阶段 B（F12–F15，`v1.1.0`）与阶段 C（F16–F18，`v1.2.0`）均已归入 §5.1 基线表。
+> 阶段 A（F08–F11）、阶段 B（F12–F15，`v1.1.0`）、阶段 C（F16–F18，`v1.2.0`）与阶段 D-1（F19）均已归入 §5.1 基线表。
 
-#### 阶段 D：阶段 4 容器化上线与可观测性（F19–F20；顺接 F21）
+#### 阶段 D 剩余：容器化上线与顺接特性（F20；顺接 F21）
 
 | 编号 | 名称 | 核心工程内容 | 迁移 |
 |:---|:---|:---|:---|
-| **F19** | 可观测性、生命周期与死信防噪 | `app/platform/http/` 挂载 Prometheus `/metrics`（RED 指标 + 连接池状态）；`loguru` 统一结构化 JSON 日志；[app/main.py](../../app/main.py) 接入 `lifespan` 优雅释放引擎/Redis；Celery 补死信记录防陈旧消息刷屏 | 否 |
-| **F20** | 容器化编排、Grafana 与 CD 流水线 | 后端/前端多阶段 `Dockerfile` 与 `deploy/nginx.conf`；生产 `docker-compose`（`api` + `worker` + `frontend` + `db` + `redis` + `prometheus` + `grafana`，内部直连避开宿主保留端口）；Grafana Dashboard、告警规则、CD 部署与《运维手册 v1.0》 | 否 |
+| **F20** | 容器化编排、Grafana 与 CD 流水线 | 后端多阶段 `Dockerfile`；生产 `docker-compose`（`api` + `worker` + `db` + `redis` + `prometheus` + `grafana`，内部直连避开宿主保留端口）；Grafana Dashboard、告警规则、CD 部署与《运维手册 v1.0》 | 否 |
 | *顺接 **F21*** | *`@` 提醒（已预留）* | *复用 `NotificationModel.payload` 与 `NotificationType.MENTION`，在回答/评论时解析 `@学号/工号` 写站内通知* | *否* |
 
 ---
