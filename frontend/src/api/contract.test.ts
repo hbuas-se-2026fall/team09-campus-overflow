@@ -57,5 +57,9 @@ describe('checked-in API contract', () => {
     expect(schemas.QuestionResponse?.properties?.course_id).toBeDefined()
     expect(schemas.AdminUserItem?.properties?.role).toMatchObject({ enum: ['student', 'teacher', 'ta', 'admin'] })
     expect(schemas.RegisterRequest?.properties?.role).toMatchObject({ enum: ['student', 'teacher'] })
+    expect(schemas.ReportResponse?.properties).toEqual(expect.objectContaining({
+      target_question_id: expect.anything(), target_title: expect.anything(),
+      target_body: expect.anything(), target_is_deleted: expect.anything(),
+    }))
   })
 })

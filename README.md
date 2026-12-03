@@ -243,11 +243,11 @@ pnpm dev          # Vite 默认代理 /api -> http://localhost:8123（可用 VIT
 ```bash
 cp deploy/.env.prod.example deploy/.env.prod
 # 替换全部 CHANGE_ME_* 强随机密钥后执行：
-docker compose --env-file deploy/.env.prod -f deploy/docker-compose.prod.yml up -d --build
-docker compose --env-file deploy/.env.prod -f deploy/docker-compose.prod.yml exec api alembic upgrade head
+docker compose --env-file deploy/.env.prod -f deploy/docker-compose.prod.yml up -d --build --wait --wait-timeout 120
+python scripts/smoke_frontend.py http://127.0.0.1:8080
 ```
 
-- 包含 6 服务：`db` + `redis` + 非 root `api` + `worker` + `prometheus` + `grafana`；监控端口默认仅绑定 `127.0.0.1`（Prometheus `19090` / Grafana `13000`），前端 Nginx 仅接入 `campus_edge` 反代 `/api/*` 与 `/health`（严禁公网暴露 `/metrics`）。
+- 包含 7 个常驻服务：`frontend` + `db` + `redis` + 非 root `api` + `worker` + `prometheus` + `grafana`，加一次性 `migrate`；API/worker 等待迁移成功。默认前端为本机 `8080`，监控端口也仅绑定 `127.0.0.1`（Prometheus `19090` / Grafana `13000`）；Nginx 仅接入 `campus_edge` 反代 `/api/*` 与 `/health`，不公开 `/metrics`。详见 [前端部署](docs/frontend-deployment.md)。
 
 ---
 
@@ -283,7 +283,7 @@ CampusOverflow/
 │       ├── reputation/                 # 声誉流水 + 排行榜（Redis 缓存 + 展示名）+ Celery 记账与 DLQ 防噪（F05/F08/F11/F19）
 │       └── discovery/                  # 站内通知中心（F04/F11/F14–F15）
 ├── alembic/                            # 数据库版本化迁移脚本（当前 head：78debaff54c7）
-├── deploy/                             # 后端多阶段 Dockerfile、生产 6 容器 Compose、Prometheus 告警与 Grafana 看板（F20）
+├── deploy/                             # 后端镜像、含前端和迁移的生产 Compose、Prometheus 告警与 Grafana 看板（F20）
 ├── frontend/                           # React 18 + TypeScript 5 + Vite 6 前端工程
 ├── tests/                              # 架构护栏 / 契约防漂移 / 单元 / 集成 / 部署配置校验测试
 ├── scripts/                            # OpenAPI 导出校验、管理员种子（seed_admin.py）与 Windows 一键启动器源码
@@ -306,7 +306,7 @@ CampusOverflow/
 | 阶段 3 | 核心特性（回答 / 投票 / 采纳 / 评论 / 标签 / 声誉 + Celery / 测试冲刺 / 迭代 5 治理） | **完成** |
 | 增量特性 A/B | `F01–F15`（筛选 / 搜索 / 相关推荐 / 通知 / 榜单 / 徽章 / 悬赏 / 热榜缓存 / 读性能与 `pg_trgm` / 资料与邮箱验证 / 展示名供给与个人主页 / 编辑回答 / 软删除与全链路过滤 / 评论二级回复 / RBAC 扩展与教师认证回答） | **已交付** |
 | 增量特性 C | `F16–F18`（课程上下文与选课 / 问题关联课程与筛选榜单 / 内容举报与管理员后台） | **已交付（`v1.2.0`）** |
-| 阶段 4 上线 | `F19–F20`（Prometheus `/metrics` / 脱敏日志 / `lifespan` / Celery DLQ + 生产 6 容器编排 / Grafana / CD / 运维手册与技术债报告） | **已交付（待合入打 Tag `v2.0.0`）** |
+| 阶段 4 上线 | `F19–F20` 与前端整栈交付（监控 / CD / 运维手册） | **进行中**：功能分支已整合，待评审合并、整栈容器实跑、线上 URL 与验收证据；未达到课程上线完成条件 |
 
 ---
 
@@ -316,7 +316,8 @@ CampusOverflow/
 |:---|:---|
 | [docs/PROGRESS.md](docs/PROGRESS.md) | 里程碑状态与逐条工程变更记录 |
 | [docs/plan/f-engineering-standard.md](docs/plan/f-engineering-standard.md) | F 系列工程标准、六步法 SOP 与 F01–F20 总表 |
-| [docs/ops-manual.md](docs/ops-manual.md) | 生产容器化运维手册 v1.0（拓扑 / 启停 / 备份回滚 / 4 类故障 Runbook） |
+| [docs/ops-manual.md](docs/ops-manual.md) | 整栈运维手册 v1.1（拓扑 / 启停 / 备份回滚 / 4 类故障 Runbook） |
+| [docs/test/frontend-closeout-20261203.md](docs/test/frontend-closeout-20261203.md) | 最新前端收口验证、证据边界与剩余交付项 |
 | [docs/sprint/tech-debt-report.md](docs/sprint/tech-debt-report.md) | 后端技术债评估与质量门禁报告（v2.0.0） |
 | [docs/adr/](docs/adr) | 4 份架构决策记录（ADR-001 至 ADR-004） |
 | [docs/domain/](docs/domain) | 限界上下文图、聚合清单、统一语言术语表 |
@@ -329,4 +330,4 @@ CampusOverflow/
 
 ## 当前版本
 
-`v2.0.0-rc` —— 阶段 0–4 后端全部功能与工程化交付（`F01–F20`）已实现并通过阶段 D 全量门禁（**752 tests passed** + 6 容器端到端冒烟 `[ALL PASS]`），待 F20 PR 合入后正式标记 `v2.0.0` 并更新 Wiki。
+功能分支候选状态，尚未发布 `v2.0.0`。后端 F20 原分支的阶段 D 记录为 **752 tests passed** 与 6 容器冒烟；这不等于当前包含前端的整栈已上线。当前前端分支同步 F19、F18 预览修复、F20 并补齐前端交付，仍需评审合并、真实环境联调和课程验收，详见最新验证记录。

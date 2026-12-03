@@ -7,6 +7,10 @@ on:
   pull_request:
     paths:
       - "deploy/**"
+      - "frontend/**"
+      - "app/**"
+      - "alembic/**"
+      - "scripts/smoke_frontend.py"
       - ".dockerignore"
       - ".github/workflows/cd.yml"
       - "requirements.txt"
@@ -14,7 +18,7 @@ on:
 
 env:
   REGISTRY: ghcr.io
-  IMAGE_NAME: ${{ github.repository }}-backend
+  IMAGE_NAME: ${{ github.repository }}
 
 jobs:
   build-and-smoke:
@@ -33,6 +37,9 @@ jobs:
           cat > /tmp/campus-f20-ci.env <<EOF
           APP_ENV=prod
           BACKEND_IMAGE=campusoverflow-backend:ci
+          FRONTEND_IMAGE=campusoverflow-frontend:ci
+          FRONTEND_BIND=127.0.0.1
+          FRONTEND_PORT=18080
           POSTGRES_USER=campus
           POSTGRES_PASSWORD=ci-pg-$(openssl rand -hex 12)
           POSTGRES_DB=campus
@@ -66,9 +73,12 @@ jobs:
           uid="$(docker run --rm --entrypoint id campusoverflow-backend:ci -u)"
           test "$uid" = "10001"
 
-      - name: Start full backend stack & run container smoke
+      - name: Build frontend image
+        run: docker build -f frontend/Dockerfile -t campusoverflow-frontend:ci .
+
+      - name: Start full stack & run container smoke
         run: |
-          docker compose -p campus_ci_f20 --env-file /tmp/campus-f20-ci.env -f deploy/docker-compose.prod.yml up -d --no-build
+          docker compose -p campus_ci_f20 --env-file /tmp/campus-f20-ci.env -f deploy/docker-compose.prod.yml up -d --no-build --wait --wait-timeout 120
           for i in $(seq 1 30); do
             status="$(docker inspect -f '{{.State.Health.Status}}' campus_ci_f20-api-1 2>/dev/null || true)"
             if [ "$status" = "healthy" ]; then
@@ -77,7 +87,7 @@ jobs:
             sleep 2
           done
           test "$(docker inspect -f '{{.State.Health.Status}}' campus_ci_f20-api-1)" = "healthy"
-          docker compose -p campus_ci_f20 --env-file /tmp/campus-f20-ci.env -f deploy/docker-compose.prod.yml exec -T api alembic upgrade head
+          python scripts/smoke_frontend.py http://127.0.0.1:18080
 
           docker compose -p campus_ci_f20 --env-file /tmp/campus-f20-ci.env -f deploy/docker-compose.prod.yml exec -T api python - <<'PY'
           import os, urllib.error, urllib.request
@@ -120,10 +130,17 @@ jobs:
           rm -f /tmp/campus-f20-ci.env
 
   publish-image:
-    name: Build & Push Backend Image to GHCR
+    name: Build & Push ${{ matrix.component }} Image to GHCR
     needs: build-and-smoke
-    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
+    if: (github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))) || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
     runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - component: backend
+            dockerfile: deploy/Dockerfile.backend
+          - component: frontend
+            dockerfile: frontend/Dockerfile
     permissions:
       contents: read
       packages: write
@@ -142,17 +159,17 @@ jobs:
         id: meta
         uses: docker/metadata-action@v5
         with:
-          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
+          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}-${{ matrix.component }}
           tags: |
             type=ref,event=branch
             type=semver,pattern={{version}}
-            type=sha,prefix=sha-
+            type=sha,format=long,prefix=sha-
 
-      - name: Build and push backend image
+      - name: Build and push image
         uses: docker/build-push-action@v6
         with:
           context: .
-          file: deploy/Dockerfile.backend
+          file: ${{ matrix.dockerfile }}
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
@@ -160,25 +177,38 @@ jobs:
   deploy:
     name: Deploy to Production Host (Optional SSH Target)
     needs: publish-image
-    if: (startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch') && vars.DEPLOY_ENABLED == 'true'
+    if: (startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')) && vars.DEPLOY_ENABLED == 'true'
     runs-on: ubuntu-latest
+    environment: production
+    env:
+      DEPLOY_SHA: ${{ github.sha }}
+      DEPLOY_REPOSITORY: ${{ github.repository }}
+      DEPLOY_APP_DIR: ${{ vars.DEPLOY_APP_DIR || '/opt/campusoverflow' }}
     steps:
-      - name: Deploy updated backend stack via SSH
+      - name: Deploy matching frontend and backend via SSH
         uses: appleboy/ssh-action@v1.2.0
         with:
           host: ${{ secrets.DEPLOY_HOST }}
           username: ${{ secrets.DEPLOY_USER }}
           key: ${{ secrets.DEPLOY_SSH_KEY }}
+          envs: DEPLOY_SHA,DEPLOY_REPOSITORY,DEPLOY_APP_DIR
           script: |
             set -euo pipefail
-            cd "${DEPLOY_APP_DIR:-/opt/campusoverflow}"
+            cd "$DEPLOY_APP_DIR"
+            test -z "$(git status --porcelain --untracked-files=no)"
             BACKUP_DIR="/var/backups/campusoverflow"
             mkdir -p "$BACKUP_DIR"
             docker compose --env-file deploy/.env.prod -f deploy/docker-compose.prod.yml exec -T db \
-              pg_dump -U "${POSTGRES_USER:-campus}" -Fc "${POSTGRES_DB:-campus}" \
+              sh -c 'pg_dump -U "$POSTGRES_USER" -Fc "$POSTGRES_DB"' \
               > "$BACKUP_DIR/pre_deploy_$(date +%Y%m%d_%H%M%S).dump"
-            docker compose --env-file deploy/.env.prod -f deploy/docker-compose.prod.yml pull api worker
-            docker compose --env-file deploy/.env.prod -f deploy/docker-compose.prod.yml run --rm --no-deps api alembic upgrade head
-            docker compose --env-file deploy/.env.prod -f deploy/docker-compose.prod.yml up -d
-            docker compose --env-file deploy/.env.prod -f deploy/docker-compose.prod.yml exec -T api \
-              python -c "import urllib.request; assert urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=5).status == 200"
+            git fetch origin "$DEPLOY_SHA"
+            git checkout --detach "$DEPLOY_SHA"
+            export BACKEND_IMAGE="ghcr.io/${DEPLOY_REPOSITORY,,}-backend:sha-${DEPLOY_SHA}"
+            export FRONTEND_IMAGE="ghcr.io/${DEPLOY_REPOSITORY,,}-frontend:sha-${DEPLOY_SHA}"
+            docker compose --env-file deploy/.env.prod -f deploy/docker-compose.prod.yml pull api worker migrate frontend
+            docker compose --env-file deploy/.env.prod -f deploy/docker-compose.prod.yml run --rm --no-deps migrate
+            docker compose --env-file deploy/.env.prod -f deploy/docker-compose.prod.yml up -d --no-build --wait --wait-timeout 120
+            docker compose --env-file deploy/.env.prod -f deploy/docker-compose.prod.yml exec -T frontend \
+              wget -qO- http://127.0.0.1/health | grep -q '"status":"ok"'
+            sed -i '/^BACKEND_IMAGE=/d; /^FRONTEND_IMAGE=/d' deploy/.env.prod
+            printf '\nBACKEND_IMAGE=%s\nFRONTEND_IMAGE=%s\n' "$BACKEND_IMAGE" "$FRONTEND_IMAGE" >> deploy/.env.prod

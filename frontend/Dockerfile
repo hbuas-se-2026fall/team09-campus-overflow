@@ -12,7 +12,7 @@ RUN pnpm run build
 FROM nginx:1.27-alpine AS runtime
 
 ENV API_UPSTREAM=http://127.0.0.1:8123 \
-    NGINX_ENVSUBST_TEMPLATE_VARS=API_UPSTREAM
+    NGINX_ENVSUBST_FILTER=API_UPSTREAM
 
 COPY frontend/nginx.conf /etc/nginx/templates/default.conf.template
 COPY --from=builder /app/dist /usr/share/nginx/html

@@ -6,6 +6,7 @@ import { adminApi } from '../api/admin'
 import { getApiErrorMessage } from '../api/errors'
 import type { AdminUserItem, ReportAction, ReportResponse, ReportStatus, ReportTarget, UserRole } from '../api/types'
 import { roleNames, roleOptions } from '../hooks/useIdentity'
+import { ReportTargetPreview } from './ReportTargetPreview'
 
 const reportStatusNames = { pending: '待处理', resolved: '已处理', dismissed: '已驳回', all: '全部状态' }
 const actionNames = { dismiss: '驳回举报', close_question: '关闭问题', soft_delete: '删除内容' }
@@ -76,13 +77,14 @@ function ReportsPanel({ currentUserId }: { currentUserId: string }) {
     </Space>
     {error ? <Alert type="error" showIcon message={error} /> : null}
     {reports.isError ? <Alert type="error" showIcon message={getApiErrorMessage(reports.error)} action={<Button onClick={() => void reports.refetch()}>重试</Button>} /> : <Table<ReportResponse> rowKey="id" loading={reports.isPending} dataSource={reports.data?.items} scroll={{ x: 720 }} pagination={{ current: page, pageSize: 20, total: reports.data?.total, showSizeChanger: false, onChange: setPage }} columns={[
-      { title: '举报内容', render: (_, item) => <Space direction="vertical" size={0}><Tag>{item.target_type === 'question' ? '问题' : '回答'}</Tag>{item.target_type === 'question' ? <Link to={`/questions/${item.target_id}`}>查看问题</Link> : <Typography.Text copyable>{item.target_id}</Typography.Text>}</Space> },
+      { title: '举报内容', render: (_, item) => <ReportTargetPreview report={item} compact /> },
       { title: '举报人 / 原因', render: (_, item) => <Space direction="vertical" size={0}><Link to={`/users/${item.reporter_id}`}>{item.reporter_name}</Link><Typography.Text>{item.reason}</Typography.Text></Space> },
       { title: '处理结果', render: (_, item) => <Space direction="vertical" size={0}><Tag>{reportStatusNames[item.status]}</Tag>{item.resolution_action ? actionNames[item.resolution_action] : null}{item.resolution_note ? <Typography.Text>{item.resolution_note}</Typography.Text> : null}{item.resolved_by_name}</Space> },
       { title: '提交时间', dataIndex: 'created_at', render: (value: string) => new Date(value).toLocaleString('zh-CN') },
       { title: '操作', render: (_, item) => <Button disabled={item.status !== 'pending'} onClick={() => { setReport(item); setAction('dismiss'); setNote(''); setError(null) }}>审核举报</Button> },
     ]} />}
     <Modal title="审核举报" open={Boolean(report)} onCancel={() => { if (!busy) setReport(null) }} onOk={() => void resolve()} confirmLoading={busy} okText="确认处理">
+      {report ? <ReportTargetPreview report={report} /> : null}
       {error ? <Alert type="error" message={error} showIcon /> : null}<Descriptions column={1} items={[{ key: 'reason', label: '举报原因', children: report?.reason }]} />
       <Space direction="vertical" style={{ width: '100%' }}>
         <Select aria-label="举报处理动作" value={action} onChange={setAction} style={{ width: '100%' }} options={Object.entries(actionNames).filter(([value]) => value !== 'close_question' || report?.target_type === 'question').map(([value, label]) => ({ value, label }))} />

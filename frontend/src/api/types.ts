@@ -102,6 +102,10 @@ export type ReportResponse = {
   reporter_name: string
   target_type: ReportTarget
   target_id: string
+  target_question_id?: string | null
+  target_title?: string | null
+  target_body?: string | null
+  target_is_deleted?: boolean | null
   reason: string
   status: ReportStatus
   resolution_action: ReportAction | null

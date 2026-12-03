@@ -27,6 +27,7 @@ deploy/.env*
 *.pem
 id_rsa*
 id_ed25519*
+Gzy13277260123*
 *.log
 frontend/.env
 frontend/.env.*

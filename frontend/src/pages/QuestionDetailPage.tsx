@@ -1,8 +1,8 @@
 import { ArrowDownOutlined, ArrowLeftOutlined, ArrowUpOutlined, CheckOutlined, SendOutlined } from '@ant-design/icons'
 import { Alert, Button, Card, Empty, Form, Input, List, Modal, Popconfirm, Space, Tag, Typography } from 'antd'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { getApiErrorMessage } from '../api/errors'
 import { questionsApi } from '../api/questions'
 import { useQuestion } from '../hooks/useQuestions'
@@ -26,10 +26,17 @@ function VoteButtons({ onVote, disabled }: { onVote: (direction: 'up' | 'down') 
 export function QuestionDetailPage() {
   const { questionId } = useParams<{ questionId: string }>()
   const navigate = useNavigate()
+  const { hash } = useLocation()
   const queryClient = useQueryClient()
   const identity = useIdentity()
   const user = identity.data
   const { data: question, isLoading, isError } = useQuestion(questionId)
+  useEffect(() => {
+    if (!question?.id || !hash) return
+    let targetId: string
+    try { targetId = decodeURIComponent(hash.slice(1)) } catch { return }
+    document.getElementById(targetId)?.scrollIntoView({ block: 'start' })
+  }, [question?.id, hash])
   const relatedQuery = useQuery({
     queryKey: ['questions', questionId, 'related'],
     queryFn: () => questionsApi.related(questionId!),
@@ -133,7 +140,7 @@ export function QuestionDetailPage() {
 
     <section className="answers-section">
       <Typography.Title level={3}>回答（{question.answers.length}）</Typography.Title>
-      {question.answers.length ? question.answers.map((answer) => <Card key={answer.id} className="answer-card" bordered={false}>
+      {question.answers.length ? question.answers.map((answer) => <Card key={answer.id} id={`answer-${answer.id}`} className="answer-card" bordered={false}>
         <Space align="start"><VoteButtons disabled={!user || isSubmitting || isClosed} onVote={(direction) => runAction(() => questionsApi.voteAnswer(question.id, answer.id, direction))} />
           <div className="answer-content">
             <Typography.Paragraph className="answer-body">{answer.body}</Typography.Paragraph>

@@ -8,14 +8,16 @@ async function setup(page: Page, role: Role = 'student') {
     verificationRequests: 0, notificationCount: 0, adminRequests: 0,
     deletedAnswer: false, deletedQuestion: false, courseFilter: '', enrolled: false,
     reply: '', reportReason: '', resolution: '', targetRole: 'student',
+    reportPreview: true, reportDeleted: false,
+    longQuestion: false,
   }
   await page.addInitScript(() => localStorage.setItem('campus-overflow-auth', JSON.stringify({ version: 0, state: { accessToken: 'test-access', refreshToken: 'test-refresh', user: { id: 'viewer', role: 'admin', displayName: '旧身份', email: 'test@example.com' } } })))
   const course = { id: 'course-1', code: 'SE101', name: '软件工程', semester: '2026-Fall', teacher_id: 'teacher-1', teacher_name: '任课教师', created_at: '2026-11-26T00:00:00Z' }
   const user = () => ({ id: state.userId, email: 'test@example.com', role: state.role, student_id: '20260001', staff_id: null, created_at: '2026-11-26T00:00:00Z', nickname: '当前用户' })
   const root = { id: 'comment-1', author_id: 'author', author_name: '评论作者', body: '一级评论', parent_id: null, created_at: '2026-11-26T00:00:00Z' }
   const answer = () => ({ id: 'answer-1', body: '这是等待认证的回答', author_id: 'writer', author_name: '回答作者', votes: 2, is_accepted: state.accepted, is_teacher_verified: state.verified, verified_by_name: state.verified ? '认证老师' : null, verified_at: state.verified ? '2026-11-26T01:00:00Z' : null, created_at: '2026-11-26T00:00:00Z', comments: [] })
-  const question = () => ({ id: 'question-1', title: 'F15 角色权限验收问题', body: '用于检查不同角色的认证与内容管理行为。', author_id: 'author', author_name: '提问作者', status: state.closed ? 'closed' : 'open', created_at: '2026-11-26T00:00:00Z', tags: [], course_id: 'course-1', course_name: '软件工程', accepted_answer_id: state.accepted ? 'answer-1' : null, answers: state.deletedAnswer ? [] : [answer()], comments: [root, ...(state.reply ? [{ ...root, id: 'reply-1', parent_id: root.id, body: state.reply, author_name: '当前用户' }] : [])] })
-  const report = () => ({ id: 'report-1', reporter_id: 'viewer', reporter_name: '举报同学', target_type: 'answer', target_id: 'answer-1', reason: '举报理由需要核查', status: state.resolution ? 'dismissed' : 'pending', resolution_action: state.resolution || null, resolution_note: null, resolved_by_name: state.resolution ? '管理员' : null, created_at: '2026-11-26T00:00:00Z' })
+  const question = () => ({ id: 'question-1', title: 'F15 角色权限验收问题', body: state.longQuestion ? '用于说明问题的长段背景。\n'.repeat(120) : '用于检查不同角色的认证与内容管理行为。', author_id: 'author', author_name: '提问作者', status: state.closed ? 'closed' : 'open', created_at: '2026-11-26T00:00:00Z', tags: [], course_id: 'course-1', course_name: '软件工程', accepted_answer_id: state.accepted ? 'answer-1' : null, answers: state.deletedAnswer ? [] : [answer()], comments: [root, ...(state.reply ? [{ ...root, id: 'reply-1', parent_id: root.id, body: state.reply, author_name: '当前用户' }] : [])] })
+  const report = () => ({ id: 'report-1', reporter_id: 'viewer', reporter_name: '举报同学', target_type: 'answer', target_id: 'answer-1', reason: '举报理由需要核查', status: state.resolution ? 'dismissed' : 'pending', resolution_action: state.resolution || null, resolution_note: null, resolved_by: state.resolution ? 'viewer' : null, resolved_by_name: state.resolution ? '管理员' : null, created_at: '2026-11-26T00:00:00Z', resolved_at: state.resolution ? '2026-12-03T00:00:00Z' : null, ...(state.reportPreview ? { target_question_id: 'question-1', target_title: 'F15 角色权限验收问题', target_body: '这是等待认证的回答', target_is_deleted: state.reportDeleted } : {}) })
   const paged = (items: unknown[], pageSize = 20) => ({ items, total: items.length, page: 1, page_size: pageSize, total_pages: items.length ? 1 : 0 })
   await page.route('**/api/v1/**', async (route) => {
     const url = new URL(route.request().url())
@@ -151,12 +153,46 @@ test('真实后台可改他人角色，禁止改自己，并可审核回答举�
   expect(state.targetRole).toBe('ta')
   await page.getByRole('tab', { name: '举报审核' }).click()
   await page.getByRole('button', { name: '审核举报' }).click()
+  const review = page.getByRole('dialog', { name: '审核举报' })
+  await expect(review.getByText('这是等待认证的回答', { exact: true })).toBeVisible()
+  await expect(review.getByRole('link', { name: '查看所属问题' })).toHaveAttribute('href', '/questions/question-1#answer-answer-1')
   await page.locator('.ant-select').filter({ has: page.getByRole('combobox', { name: '举报处理动作' }) }).click()
   await expect(page.locator('.ant-select-dropdown:visible').getByText('关闭问题', { exact: true })).toHaveCount(0)
   await page.keyboard.press('Escape')
   await page.getByRole('button', { name: '确认处理' }).click()
   await expect(page.getByRole('button', { name: '审核举报' })).toBeDisabled()
   expect(state.resolution).toBe('dismiss')
+})
+
+test('举报审核保留软删正文，并兼容旧后端无预览字段', async ({ page }) => {
+  const state = await setup(page, 'admin')
+  state.reportDeleted = true
+  await page.goto('/admin')
+  await page.getByRole('tab', { name: '举报审核' }).click()
+  await page.getByRole('button', { name: '审核举报' }).click()
+  const review = page.getByRole('dialog', { name: '审核举报' })
+  await expect(review.getByText('内容已删除')).toBeVisible()
+  await expect(review.getByText('这是等待认证的回答', { exact: true })).toBeVisible()
+  await expect(review.getByText(/公开页面可能不可访问/)).toBeVisible()
+  state.reportPreview = false
+  await page.reload()
+  await page.getByRole('tab', { name: '举报审核' }).click()
+  await page.getByRole('button', { name: '审核举报' }).click()
+  await expect(review.getByText(/暂无正文预览/)).toBeVisible()
+  await expect(review.getByRole('link', { name: '查看所属问题' })).toHaveCount(0)
+  await expect(review.getByText('内容已删除')).toHaveCount(0)
+})
+
+test('举报回答链接在异步详情加载后滚动到目标回答', async ({ page }) => {
+  const state = await setup(page, 'admin')
+  state.longQuestion = true
+  await page.goto('/admin')
+  await page.getByRole('tab', { name: '举报审核' }).click()
+  await page.getByRole('link', { name: '查看所属问题' }).click()
+  await expect(page).toHaveURL(/\/questions\/question-1#answer-answer-1$/)
+  await expect(page.locator('#answer-answer-1')).toBeInViewport()
+  await page.reload()
+  await expect(page.locator('#answer-answer-1')).toBeInViewport()
 })
 
 test('二级回复发送parent_id，举报发送原因，问题删除后回列表', async ({ page }) => {

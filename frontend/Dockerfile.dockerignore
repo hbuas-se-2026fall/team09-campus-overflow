@@ -1,0 +1,14 @@
+**
+!frontend
+!frontend/**
+frontend/node_modules
+frontend/dist
+frontend/coverage
+frontend/playwright-report
+frontend/test-results
+frontend/.env
+frontend/.env.*
+frontend/*.pem
+frontend/id_rsa*
+frontend/id_ed25519*
+frontend/*.log
