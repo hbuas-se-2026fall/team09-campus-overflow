@@ -35,6 +35,7 @@ from app.contexts.qa.interfaces.api.deps import (
     AnswerRepo,
     BountyServiceDep,
     CommentRepo,
+    MentionNotifierDep,
     NotificationWriterDep,
     QuestionRepo,
 )
@@ -151,6 +152,7 @@ async def comment_answer(
     answers: AnswerRepo,
     comments: CommentRepo,
     notification_writer: NotificationWriterDep,
+    mention_notifier: MentionNotifierDep,
 ) -> CommentResponse:
     return await create_comment_on_target(
         CommentTarget.ANSWER,
@@ -162,6 +164,7 @@ async def comment_answer(
         answers,
         comments,
         notification_writer,
+        mention_notifier,
     )
 
 

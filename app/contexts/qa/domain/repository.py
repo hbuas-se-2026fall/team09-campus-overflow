@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from datetime import date, datetime
 from enum import StrEnum
@@ -17,7 +18,7 @@ from app.contexts.qa.domain.report import (
     ReportTargetType,
     ResolutionNote,
 )
-from app.contexts.qa.domain.tag import _MAX_TAGS_PER_QUESTION, Tag
+from app.contexts.qa.domain.tag import _MAX_TAGS_PER_QUESTION, Tag, TagKind
 from app.contexts.qa.domain.vote import Vote, VoteTarget
 from app.shared.errors import DomainValidationError
 from app.shared.text_validation import reject_unsafe_text
@@ -318,8 +319,8 @@ class TagCatalogRepository(Protocol):
         """按归并键取目录内标签，不存在则创建（幂等）。"""
         ...
 
-    async def list_all(self) -> list[Tag]:
-        """列出目录全部标签（显示名 = 建目时的规范名）。"""
+    async def list_all(self, kind: TagKind | None = None) -> list[Tag]:
+        """列出目录标签（可按 course/tech/custom 过滤；None = 全部）。"""
         ...
 
 
@@ -377,4 +378,24 @@ class ReportRepository(Protocol):
         resolved_at: datetime,
     ) -> Report:
         """条件抢占 pending 举报；不存在抛 404，已处置抛 409。"""
+        ...
+
+
+@dataclass(frozen=True, slots=True)
+class ReportTargetPreview:
+    """被举报对象的只读预览信息（F18 后台核查回填）。"""
+
+    question_id: UUID
+    title: str | None
+    body: str
+    is_deleted: bool
+
+
+class ReportTargetPreviewReader(Protocol):
+    """被举报目标批量只读预览端口（ISP，不膨胀 ReportRepository）。"""
+
+    async def get_previews(
+        self, targets: Iterable[tuple[ReportTargetType, UUID]]
+    ) -> dict[tuple[ReportTargetType, UUID], ReportTargetPreview]:
+        """按 (target_type, target_id) 批量读取目标正文、所属问题与软删状态。"""
         ...

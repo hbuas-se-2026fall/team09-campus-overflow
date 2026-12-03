@@ -5,6 +5,7 @@ from __future__ import annotations
 from uuid import UUID
 
 from app.contexts.qa.application.commands import CreateCommentCommand
+from app.contexts.qa.application.mention_notifier import MentionNotifier
 from app.contexts.qa.application.ports import NotificationWriter
 from app.contexts.qa.domain.comment import Comment, CommentTarget
 from app.contexts.qa.domain.errors import (
@@ -34,11 +35,13 @@ class CreateCommentUseCase:
         answer_repository: AnswerRepository,
         comment_repository: CommentRepository,
         notification_writer: NotificationWriter | None = None,
+        mention_notifier: MentionNotifier | None = None,
     ) -> None:
         self._question_repository = question_repository
         self._answer_repository = answer_repository
         self._comment_repository = comment_repository
         self._notification_writer = notification_writer
+        self._mention_notifier = mention_notifier
 
     async def execute(self, command: CreateCommentCommand) -> Comment:
         host_author_id, host_question_id = await self._resolve_host(command)
@@ -52,6 +55,15 @@ class CreateCommentUseCase:
         )
         await self._comment_repository.add(comment)
         await self._notify(comment, parent_comment, host_author_id, host_question_id)
+        if self._mention_notifier is not None:
+            await self._mention_notifier.notify(
+                texts=(command.body,),
+                actor_id=comment.author_id,
+                target_type="comment",
+                target_id=comment.id,
+                source_event_id=comment.id,
+                question_id=host_question_id,
+            )
         return comment
 
     async def _resolve_host(self, command: CreateCommentCommand) -> tuple[UUID, UUID]:

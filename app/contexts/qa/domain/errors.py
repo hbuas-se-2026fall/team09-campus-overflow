@@ -81,3 +81,11 @@ class ReportAlreadyResolvedError(QADomainError):
 
 class InvalidReportActionError(QADomainError):
     """举报处理动作与目标类型不兼容（F18，路由层转 422）。"""
+
+
+class TagKindConflictError(QADomainError):
+    """同名标签已存在且分类不同（2.3.2，路由层转 409）。"""
+
+
+class TagPermissionDeniedError(QADomainError):
+    """非教职/管理员尝试创建课程标签（2.3.2，路由层转 403）。"""

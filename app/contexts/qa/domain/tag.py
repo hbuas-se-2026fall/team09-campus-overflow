@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import unicodedata
 from dataclasses import dataclass, field
+from enum import StrEnum
 from uuid import UUID
 
 from app.shared.errors import DomainValidationError
@@ -28,6 +29,14 @@ def _is_allowed_char(ch: str) -> bool:
     return unicodedata.category(ch) in _ALLOWED_CATEGORIES
 
 
+class TagKind(StrEnum):
+    """标签分类（2.3.2）：课程标签 / 技术标签 / 自定义标签。"""
+
+    COURSE = "course"
+    TECH = "tech"
+    CUSTOM = "custom"
+
+
 @dataclass(frozen=True, slots=True)
 class Tag:
     """标签值对象：strip 规范化后 1~50 字（Unicode 码点数），白名单字符。
@@ -46,8 +55,15 @@ class Tag:
 
     value: str
     id: UUID | None = None
+    kind: TagKind = TagKind.CUSTOM
 
     def __post_init__(self) -> None:
+        try:
+            object.__setattr__(self, "kind", TagKind(self.kind))
+        except ValueError as exc:
+            raise DomainValidationError(
+                "标签类型仅支持 course / tech / custom"
+            ) from exc
         normalized = self.value.strip()
         if not (_TAG_MIN_LENGTH <= len(normalized) <= _TAG_MAX_LENGTH):
             raise DomainValidationError(

@@ -1713,8 +1713,28 @@
         "tags": [
           "tags"
         ],
-        "summary": "标签目录（访客可用，US-T01；码点序、同名唯一）",
+        "summary": "标签目录（访客可用，US-T01；码点序、同名唯一，可按分类过滤）",
         "operationId": "list_tags_api_v1_tags_get",
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/TagKind"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "course / tech / custom；缺省返回全部",
+              "title": "Kind"
+            },
+            "description": "course / tech / custom；缺省返回全部"
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -1722,6 +1742,60 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/TagListResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "tags"
+        ],
+        "summary": "创建/确保分类标签（登录用户；course 仅教师/助教/管理员）",
+        "operationId": "create_tag_api_v1_tags_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateTagRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TagItem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
@@ -3240,6 +3314,27 @@
         "title": "CreateReportRequest",
         "description": "POST /api/v1/reports 请求体（F18）。"
       },
+      "CreateTagRequest": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 50,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/TagKind",
+            "default": "custom"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "CreateTagRequest",
+        "description": "POST /api/v1/tags：确保标签存在并指定分类。"
+      },
       "EditAnswerRequest": {
         "properties": {
           "body": {
@@ -4248,6 +4343,51 @@
             "format": "uuid",
             "title": "Target Id"
           },
+          "target_question_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Question Id"
+          },
+          "target_title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Title"
+          },
+          "target_body": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Body"
+          },
+          "target_is_deleted": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Is Deleted"
+          },
           "reason": {
             "type": "string",
             "title": "Reason"
@@ -4442,6 +4582,40 @@
         "title": "ResolveReportRequest",
         "description": "POST /api/v1/admin/reports/{report_id}/resolve 请求体（F18）。"
       },
+      "TagItem": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/TagKind"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "kind"
+        ],
+        "title": "TagItem",
+        "description": "标签目录项（2.3.2 分类）：id + 显示名 + course/tech/custom。"
+      },
+      "TagKind": {
+        "type": "string",
+        "enum": [
+          "course",
+          "tech",
+          "custom"
+        ],
+        "title": "TagKind",
+        "description": "标签分类（2.3.2）：课程标签 / 技术标签 / 自定义标签。"
+      },
       "TagListResponse": {
         "properties": {
           "tags": {
@@ -4450,6 +4624,13 @@
             },
             "type": "array",
             "title": "Tags"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/TagItem"
+            },
+            "type": "array",
+            "title": "Items"
           }
         },
         "type": "object",
@@ -4457,7 +4638,7 @@
           "tags"
         ],
         "title": "TagListResponse",
-        "description": "标签目录响应（US-T01，访客可用）：码点序、同名唯一（T02）。"
+        "description": "标签目录响应（US-T01，访客可用）：码点序、同名唯一（T02）。\n\n`tags` 保留原有纯字符串形态（前端兼容）；`items` 为增量分类视图。"
       },
       "TokenPairResponse": {
         "properties": {

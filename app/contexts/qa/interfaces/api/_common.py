@@ -24,6 +24,7 @@ from app.contexts.qa.domain.vote import VoteCast, VoteDirection, VoteTarget
 from app.contexts.qa.interfaces.api.deps import (
     AnswerRepo,
     CommentRepo,
+    MentionNotifierDep,
     NotificationWriterDep,
     QuestionRepo,
     VoteRepo,
@@ -89,9 +90,12 @@ async def create_comment_on_target(
     answers: AnswerRepo,
     comments: CommentRepo,
     notification_writer: NotificationWriterDep,
+    mention_notifier: MentionNotifierDep,
 ) -> CommentResponse:
     """题评/答评端点共用：成功 201 + 白名单；目标/父评论不存在 404；跨宿主/三级/正文兜底 422。"""
-    use_case = CreateCommentUseCase(questions, answers, comments, notification_writer)
+    use_case = CreateCommentUseCase(
+        questions, answers, comments, notification_writer, mention_notifier
+    )
     comment = await use_case.execute(
         CreateCommentCommand(
             target_type=target_type,
