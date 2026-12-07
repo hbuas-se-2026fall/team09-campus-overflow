@@ -49,7 +49,8 @@ jobs:
           retention-days: 14
 
   frontend:
-    runs-on: ubuntu-latest
+    # Playwright 1.55 supports Ubuntu 24.04 for Chromium installation.
+    runs-on: ubuntu-24.04
     defaults:
       run:
         working-directory: frontend
