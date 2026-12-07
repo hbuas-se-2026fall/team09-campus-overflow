@@ -1,0 +1,24 @@
+name: 联调验收
+description: 记录真实环境、角色矩阵和逐项结果
+title: "[Acceptance] "
+body:
+  - type: textarea
+    id: baseline
+    attributes:
+      label: 版本、环境、验收人和时间
+      description: 账号准备方法可写，密码请私下提供
+    validations:
+      required: true
+  - type: textarea
+    id: matrix
+    attributes:
+      label: 场景与实际结果
+      description: 包含不同角色、刷新持久化、错误状态及截图/自动化记录
+    validations:
+      required: true
+  - type: textarea
+    id: remaining
+    attributes:
+      label: 阻塞、遗留项与验收结论
+    validations:
+      required: true

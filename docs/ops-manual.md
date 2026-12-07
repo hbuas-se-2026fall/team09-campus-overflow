@@ -115,6 +115,14 @@ docker compose --env-file deploy/.env.prod -f deploy/docker-compose.prod.yml exe
   4. `CampusDbPoolNearExhaustion`（Warning）：`campus_db_pool_checked_out / campus_db_pool_size > 0.85` 持续 `3m`。
 - **Grafana**：访问 `http://127.0.0.1:${GRAFANA_PORT:-13000}`，默认打开 `CampusOverflow Backend Overview` 看板，查看 7 个核心视图（实例状态、分状态码吞吐、在途请求、P50/P95/P99 延迟、4xx/5xx 错误率、连接池 4 指标、路由模板 Top 10）。
 
+- **业务吞吐**：新增 `CampusOverflow - Business Throughput` 看板，显示成功提问/回答每分钟数量（5 分钟 `rate` 平滑），来源为 `campus_http_requests_total` 的 POST 路由模板与 201 状态。不是数据库累计数、独立用户数或最终学习成效；首次匹配请求前可能无数据，应同时看基础看板的 UP/抓取状态。真实环境产生流量并保存带时间范围的截图后，才能当上线证据。
+
+### 前端异常与交付边界
+
+前端健康探针为 `/healthz`，后端反代探针 `/health`，API 为同域 `/api/v1`；`/questions/...` 刷新依赖 SPA fallback，`/metrics` 经前端必须为 404。使用 `python scripts/smoke_frontend.py <前端地址>` 同时验证静态入口、刷新回退、API JSON 与指标隔离。502 先检查 API 健康及 `API_UPSTREAM`；旧页面资源 404 检查配对镜像版本、浏览器缓存及 Nginx 配置。详见 [前端部署](frontend-deployment.md)。
+
+截至 2026-12-07 用户没有现成服务器/SonarQube。生产 URL、HTTPS、SMTP 实收、部署 Job、友测、扫描截图仍待真实环境验证，不能从 Compose 文件或本地冒烟推定已上线。Sonar 启用方式见 [技术债报告](sprint/tech-debt-report.md)。
+
 ---
 
 ## 五、故障应急处置 Runbook（4 类场景）

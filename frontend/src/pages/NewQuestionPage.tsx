@@ -7,6 +7,7 @@ import { questionsApi, type QuestionDetail } from '../api/questions'
 import { useTags } from '../hooks/useQuestions'
 import { getApiErrorMessage } from '../api/errors'
 import { CourseSelect } from '../components/CourseSelect'
+import { MentionHint } from '../components/MentionHint'
 
 type NewQuestionValues = {
   title: string
@@ -27,7 +28,12 @@ export function NewQuestionPage() {
     setErrorMessage(null)
     setIsSubmitting(true)
     try {
-      const question = await questionsApi.create({ title: values.title, body: values.body, tags: values.tags ?? [], ...(values.course_id ? { course_id: values.course_id } : {}) })
+      const question = await questionsApi.create({
+        title: values.title,
+        body: values.body,
+        tags: values.tags ?? [],
+        ...(values.course_id ? { course_id: values.course_id } : {}),
+      })
       queryClient.invalidateQueries({ queryKey: ['questions'] })
       queryClient.setQueryData<QuestionDetail>(['questions', question.id], {
         ...question,
@@ -47,21 +53,39 @@ export function NewQuestionPage() {
 
   return (
     <div className="form-page">
-      <Button type="text" icon={<ArrowLeftOutlined />} onClick={() => navigate('/questions')}>返回问题广场</Button>
+      <Button type="text" icon={<ArrowLeftOutlined />} onClick={() => navigate('/questions')}>
+        返回问题广场
+      </Button>
       <Card className="question-form-card" bordered={false}>
         <Typography.Text className="eyebrow">ASK THE COMMUNITY</Typography.Text>
         <Typography.Title level={2}>发布一个新问题</Typography.Title>
-        <Typography.Paragraph type="secondary">描述清楚你遇到的场景，其他同学会更容易给出有效答案。</Typography.Paragraph>
+        <Typography.Paragraph type="secondary">
+          描述清楚你遇到的场景，其他同学会更容易给出有效答案。
+        </Typography.Paragraph>
         {submitted ? <Alert message="问题已发布" type="success" showIcon /> : null}
         {errorMessage ? <Alert message={errorMessage} type="error" showIcon /> : null}
         <Form<NewQuestionValues> layout="vertical" size="large" onFinish={onFinish} requiredMark={false}>
           <Form.Item label="标题" name="title" rules={[{ required: true, min: 8, message: '标题至少需要 8 个字符' }]}>
             <Input placeholder="例如：如何为 React 项目设计登录状态？" showCount maxLength={100} />
           </Form.Item>
-          <Form.Item label="问题描述" name="body" rules={[{ required: true, min: 20, message: '请补充至少 20 个字符的描述' }]}>
-            <Input.TextArea placeholder="补充背景、已尝试的方法和具体报错..." autoSize={{ minRows: 7, maxRows: 14 }} showCount maxLength={5000} />
+          <Form.Item
+            label="问题描述"
+            name="body"
+            extra={<MentionHint />}
+            rules={[{ required: true, min: 20, message: '请补充至少 20 个字符的描述' }]}
+          >
+            <Input.TextArea
+              placeholder="补充背景、已尝试的方法和具体报错..."
+              autoSize={{ minRows: 7, maxRows: 14 }}
+              showCount
+              maxLength={5000}
+            />
           </Form.Item>
-          <Form.Item label="标签（最多 5 个）" name="tags" extra="使用已有标签或输入新标签，标签只允许中文、英文、数字、空格、短横线和下划线">
+          <Form.Item
+            label="标签（最多 5 个）"
+            name="tags"
+            extra="使用已有标签或输入新标签，标签只允许中文、英文、数字、空格、短横线和下划线"
+          >
             <Select
               mode="tags"
               maxCount={5}
@@ -71,10 +95,14 @@ export function NewQuestionPage() {
               placeholder="例如：React、数据库"
             />
           </Form.Item>
-          <Form.Item label="关联课程" name="course_id" extra="学生需先在课程中心选课；留空表示社区问题。"><CourseSelect /></Form.Item>
+          <Form.Item label="关联课程" name="course_id" extra="学生需先在课程中心选课；留空表示社区问题。">
+            <CourseSelect />
+          </Form.Item>
           <Space>
             <Button onClick={() => navigate('/questions')}>取消</Button>
-            <Button type="primary" htmlType="submit" icon={<SendOutlined />} loading={isSubmitting}>发布问题</Button>
+            <Button type="primary" htmlType="submit" icon={<SendOutlined />} loading={isSubmitting}>
+              发布问题
+            </Button>
           </Space>
         </Form>
         <div className="form-tip">发布内容会同步到团队服务。</div>

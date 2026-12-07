@@ -23,4 +23,3 @@ describe('getApiErrorMessage', () => {
     expect(getApiErrorMessage(error)).toBe('尝试次数过多，账号临时锁定，请稍后再试')
   })
 })
-

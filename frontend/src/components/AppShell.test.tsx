@@ -40,7 +40,14 @@ describe('AppShell 组件', () => {
   beforeEach(() => {
     useAuthStore.getState().logout()
     vi.clearAllMocks()
-    authMocks.me.mockResolvedValue({ id: demoUser.id, email: demoUser.email, student_id: demoUser.studentId, staff_id: null, role: demoUser.role, created_at: demoUser.createdAt })
+    authMocks.me.mockResolvedValue({
+      id: demoUser.id,
+      email: demoUser.email,
+      student_id: demoUser.studentId,
+      staff_id: null,
+      role: demoUser.role,
+      created_at: demoUser.createdAt,
+    })
   })
 
   it('访客态只展示公共导航与登录入口', () => {

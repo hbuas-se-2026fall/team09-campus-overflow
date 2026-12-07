@@ -61,18 +61,10 @@ export function LoginPage() {
           requiredMark={false}
           onFinishFailed={() => undefined}
         >
-          <Form.Item
-            label="学号 / 工号"
-            name="identifier"
-            rules={[{ required: true, message: '请输入学号或工号' }]}
-          >
+          <Form.Item label="学号 / 工号" name="identifier" rules={[{ required: true, message: '请输入学号或工号' }]}>
             <Input prefix={<UserOutlined />} placeholder="例如：20260001" autoComplete="username" />
           </Form.Item>
-          <Form.Item
-            label="密码"
-            name="password"
-            rules={[{ required: true, message: '请输入密码' }]}
-          >
+          <Form.Item label="密码" name="password" rules={[{ required: true, message: '请输入密码' }]}>
             <Input.Password prefix={<LockOutlined />} placeholder="请输入密码" autoComplete="current-password" />
           </Form.Item>
           <Button type="primary" htmlType="submit" block icon={<LoginOutlined />} loading={isSubmitting}>

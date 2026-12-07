@@ -54,24 +54,29 @@ export function RegisterPage() {
           initialValues={{ role: 'student' }}
         >
           <Form.Item label="身份" name="role">
-            <Radio.Group optionType="button" buttonStyle="solid" options={[{ label: '学生', value: 'student' }, { label: '教师', value: 'teacher' }]} />
+            <Radio.Group
+              optionType="button"
+              buttonStyle="solid"
+              options={[
+                { label: '学生', value: 'student' },
+                { label: '教师', value: 'teacher' },
+              ]}
+            />
           </Form.Item>
           <Form.Item noStyle shouldUpdate={(prev, current) => prev.role !== current.role}>
-            {({ getFieldValue }) => getFieldValue('role') === 'teacher' ? (
-              <Form.Item label="工号" name="staff_id" rules={[{ required: true, message: '请输入工号' }]}>
-                <Input prefix={<UserOutlined />} placeholder="请输入工号" autoComplete="username" />
-              </Form.Item>
-            ) : (
-              <Form.Item label="学号" name="student_id" rules={[{ required: true, message: '请输入学号' }]}>
-                <Input prefix={<UserOutlined />} placeholder="请输入学号" autoComplete="username" />
-              </Form.Item>
-            )}
+            {({ getFieldValue }) =>
+              getFieldValue('role') === 'teacher' ? (
+                <Form.Item label="工号" name="staff_id" rules={[{ required: true, message: '请输入工号' }]}>
+                  <Input prefix={<UserOutlined />} placeholder="请输入工号" autoComplete="username" />
+                </Form.Item>
+              ) : (
+                <Form.Item label="学号" name="student_id" rules={[{ required: true, message: '请输入学号' }]}>
+                  <Input prefix={<UserOutlined />} placeholder="请输入学号" autoComplete="username" />
+                </Form.Item>
+              )
+            }
           </Form.Item>
-          <Form.Item
-            label="邮箱"
-            name="email"
-            rules={[{ required: true, type: 'email', message: '请输入有效邮箱' }]}
-          >
+          <Form.Item label="邮箱" name="email" rules={[{ required: true, type: 'email', message: '请输入有效邮箱' }]}>
             <Input placeholder="name@campus.edu.cn" autoComplete="email" />
           </Form.Item>
           <Form.Item

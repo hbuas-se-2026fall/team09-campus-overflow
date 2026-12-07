@@ -25,7 +25,15 @@ export function useIdentity(enabled = true) {
   useEffect(() => {
     if (!identity.data || identity.isError) return
     const user = identity.data
-    setUser({ id: user.id, email: user.email, studentId: user.student_id, staffId: user.staff_id, createdAt: user.created_at, displayName: user.nickname ?? user.student_id ?? user.staff_id ?? user.email, role: user.role })
+    setUser({
+      id: user.id,
+      email: user.email,
+      studentId: user.student_id,
+      staffId: user.staff_id,
+      createdAt: user.created_at,
+      displayName: user.nickname ?? user.student_id ?? user.staff_id ?? user.email,
+      role: user.role,
+    })
   }, [identity.data, identity.isError, setUser])
   return { ...identity, data: accessToken && enabled && !identity.isError ? identity.data : undefined }
 }

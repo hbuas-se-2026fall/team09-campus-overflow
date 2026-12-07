@@ -1,0 +1,24 @@
+name: 功能任务
+description: 以用户故事和可验证标准拆分开发任务
+title: "[Feature] "
+body:
+  - type: textarea
+    id: story
+    attributes:
+      label: 用户故事与教学要求
+      description: 谁需要什么能力、为什么；附课程章节或 Backlog 编号
+    validations:
+      required: true
+  - type: textarea
+    id: criteria
+    attributes:
+      label: 验收标准与范围
+      description: 明确角色权限、成功/失败行为及本次不覆盖的范围
+    validations:
+      required: true
+  - type: textarea
+    id: delivery
+    attributes:
+      label: 负责人、依赖、验证方式与交付证据
+    validations:
+      required: true

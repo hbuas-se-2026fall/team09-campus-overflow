@@ -22,7 +22,9 @@ const question = {
 
 test('用户可以登录、浏览问题并提交新问题', async ({ page }) => {
   await page.route('**/api/v1/auth/login', async (route) => {
-    await route.fulfill({ json: { access_token: 'access-token', refresh_token: 'refresh-token', token_type: 'bearer', expires_in: 900 } })
+    await route.fulfill({
+      json: { access_token: 'access-token', refresh_token: 'refresh-token', token_type: 'bearer', expires_in: 900 },
+    })
   })
   await page.route('**/api/v1/auth/me', async (route) => {
     await route.fulfill({ json: user })
@@ -43,7 +45,9 @@ test('用户可以登录、浏览问题并提交新问题', async ({ page }) => 
 
   await page.route('**/api/v1/notifications/unread-count', (route) => route.fulfill({ json: { count: 0 } }))
   await page.route('**/api/v1/questions/*/related?*', (route) => route.fulfill({ json: [] }))
-  await page.route('**/api/v1/questions/*/bounty', (route) => route.fulfill({ body: 'null', contentType: 'application/json' }))
+  await page.route('**/api/v1/questions/*/bounty', (route) =>
+    route.fulfill({ body: 'null', contentType: 'application/json' }),
+  )
   await page.goto('/login')
   await page.getByLabel('学号 / 工号').fill('20260001')
   await page.getByLabel('密码').fill('Passw0rd!')

@@ -24,4 +24,3 @@ export const authApi = {
     return apiClient.post<void>('/v1/auth/me/verify-email/confirm', { code })
   },
 }
-

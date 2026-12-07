@@ -32,9 +32,11 @@ const questions = [
 
 function renderQuestionsPage() {
   return render(
-    <QueryClientProvider client={new QueryClient()}><MemoryRouter initialEntries={['/questions']}>
-      <QuestionsPage />
-    </MemoryRouter></QueryClientProvider>,
+    <QueryClientProvider client={new QueryClient()}>
+      <MemoryRouter initialEntries={['/questions']}>
+        <QuestionsPage />
+      </MemoryRouter>
+    </QueryClientProvider>,
   )
 }
 

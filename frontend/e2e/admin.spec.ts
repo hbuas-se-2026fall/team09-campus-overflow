@@ -6,24 +6,35 @@ test.beforeEach(async ({ page }) => {
 })
 
 const serverUser = {
-  id: 'user-1', email: 'student@example.com', role: 'student',
-  student_id: '20260001', staff_id: null, created_at: '2026-10-01T00:00:00Z',
+  id: 'user-1',
+  email: 'student@example.com',
+  role: 'student',
+  student_id: '20260001',
+  staff_id: null,
+  created_at: '2026-10-01T00:00:00Z',
 }
 
 async function saveSession(page: Page, role = 'student') {
   await page.addInitScript((savedRole) => {
-    localStorage.setItem('campus-overflow-auth', JSON.stringify({
-      version: 0,
-      state: {
-        accessToken: 'test-access', refreshToken: 'test-refresh',
-        user: { id: 'user-1', email: 'student@example.com', role: savedRole, displayName: '测试用户' },
-      },
-    }))
+    localStorage.setItem(
+      'campus-overflow-auth',
+      JSON.stringify({
+        version: 0,
+        state: {
+          accessToken: 'test-access',
+          refreshToken: 'test-refresh',
+          user: { id: 'user-1', email: 'student@example.com', role: savedRole, displayName: '测试用户' },
+        },
+      }),
+    )
   }, role)
 }
 
 async function selectFilter(page: Page, label: string, option: string) {
-  await page.locator('.ant-select').filter({ has: page.getByRole('combobox', { name: label }) }).click()
+  await page
+    .locator('.ant-select')
+    .filter({ has: page.getByRole('combobox', { name: label }) })
+    .click()
   await page.locator('.ant-select-dropdown:visible').getByText(option, { exact: true }).click()
 }
 
@@ -64,9 +75,11 @@ test('身份核验失败可重试', async ({ page }) => {
 
 test('生产环境不暴露后台演示', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'production', '检查实际生产产物')
-  await page.route(/\/api\/v1\/questions(?:\?.*)?$/, (route) => route.fulfill({
-    json: { items: [], total: 0, page: 1, page_size: 10, total_pages: 0 },
-  }))
+  await page.route(/\/api\/v1\/questions(?:\?.*)?$/, (route) =>
+    route.fulfill({
+      json: { items: [], total: 0, page: 1, page_size: 10, total_pages: 0 },
+    }),
+  )
   await page.goto('/admin/preview')
   await expect(page).toHaveURL(/\/questions$/)
   await expect(page.getByRole('link', { name: '后台演示' })).toHaveCount(0)
@@ -77,7 +90,9 @@ test.describe('开发后台演示', () => {
   test.beforeEach(async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== 'development', '演示仅在专用开发模式开放')
     // 演示必须完全在本地运行：任何 API 访问都算失败。
-    await page.route(/^https?:\/\/[^/]+\/api\//, (route) => { throw new Error(`演示意外请求了业务接口：${route.request().url()}`) })
+    await page.route(/^https?:\/\/[^/]+\/api\//, (route) => {
+      throw new Error(`演示意外请求了业务接口：${route.request().url()}`)
+    })
     await page.goto('/admin/preview')
     await expect(page.getByText('开发演示 · 使用虚构数据')).toBeVisible()
   })
@@ -101,10 +116,14 @@ test.describe('开发后台演示', () => {
     await expect(drawer.getByText('已关闭', { exact: true })).toBeVisible()
     await drawer.getByRole('button', { name: 'Close', exact: true }).click()
     await page.getByRole('tab', { name: '社区概览' }).click()
-    await expect(page.locator('.ant-statistic').filter({ hasText: '已关闭问题' }).locator('.ant-statistic-content')).toHaveText('3')
+    await expect(
+      page.locator('.ant-statistic').filter({ hasText: '已关闭问题' }).locator('.ant-statistic-content'),
+    ).toHaveText('3')
     await page.getByRole('button', { name: '重置演示数据' }).click()
     await page.getByRole('button', { name: /^确\s*认$/ }).click()
-    await expect(page.locator('.ant-statistic').filter({ hasText: '已关闭问题' }).locator('.ant-statistic-content')).toHaveText('2')
+    await expect(
+      page.locator('.ant-statistic').filter({ hasText: '已关闭问题' }).locator('.ant-statistic-content'),
+    ).toHaveText('2')
   })
 
   test('问题筛选与空状态可恢复，刷新还原演示样本', async ({ page }) => {

@@ -1,5 +1,9 @@
 export type UserRole = 'student' | 'teacher' | 'ta' | 'admin'
 
+export type TagKind = 'course' | 'tech' | 'custom'
+export type TagItem = { id: string; name: string; kind: TagKind }
+export type TagCatalog = { tags: string[]; items: (Omit<TagItem, 'kind'> & { kind: TagKind | null })[] }
+
 export type TokenPair = {
   access_token: string
   refresh_token: string
@@ -213,4 +217,3 @@ export type BountyResponse = {
   created_at: string
   settled_at: string | null
 }
-

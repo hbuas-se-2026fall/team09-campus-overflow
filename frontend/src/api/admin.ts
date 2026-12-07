@@ -1,5 +1,13 @@
 import { apiClient } from './client'
-import type { AdminUserItem, PageResponse, ReportAction, ReportResponse, ReportStatus, ReportTarget, UserRole } from './types'
+import type {
+  AdminUserItem,
+  PageResponse,
+  ReportAction,
+  ReportResponse,
+  ReportStatus,
+  ReportTarget,
+  UserRole,
+} from './types'
 
 export const adminApi = {
   users(params: { page: number; page_size: number; role?: UserRole }) {

@@ -21,9 +21,7 @@ const mocks = vi.hoisted(() => {
 
 vi.mock('axios', () => ({
   default: {
-    create: vi.fn()
-      .mockReturnValueOnce(mocks.apiClient)
-      .mockReturnValueOnce(mocks.refreshClient),
+    create: vi.fn().mockReturnValueOnce(mocks.apiClient).mockReturnValueOnce(mocks.refreshClient),
   },
 }))
 
@@ -35,8 +33,12 @@ vi.mock('../stores/authStore', () => ({
 
 import './client'
 
-const requestInterceptor = mocks.apiClient.interceptors.request.use.mock.calls[0][0] as (config: { headers: { set: ReturnType<typeof vi.fn> } }) => unknown
-const responseErrorInterceptor = mocks.apiClient.interceptors.response.use.mock.calls[0][1] as (error: unknown) => Promise<unknown>
+const requestInterceptor = mocks.apiClient.interceptors.request.use.mock.calls[0]?.[0] as (config: {
+  headers: { set: ReturnType<typeof vi.fn> }
+}) => unknown
+const responseErrorInterceptor = mocks.apiClient.interceptors.response.use.mock.calls[0]?.[1] as (
+  error: unknown,
+) => Promise<unknown>
 
 describe('apiClient authentication interceptors', () => {
   beforeEach(() => {
@@ -65,7 +67,9 @@ describe('apiClient authentication interceptors', () => {
     const headers = { set: vi.fn() }
     const request = { url: '/v1/questions', headers }
 
-    await expect(responseErrorInterceptor({ response: { status: 401 }, config: request })).resolves.toEqual({ data: { ok: true } })
+    await expect(responseErrorInterceptor({ response: { status: 401 }, config: request })).resolves.toEqual({
+      data: { ok: true },
+    })
 
     expect(mocks.refreshClient.post).toHaveBeenCalledWith('/v1/auth/refresh', { refresh_token: 'old-refresh-token' })
     expect(mocks.storeState.setTokens).toHaveBeenCalledWith(nextTokens)

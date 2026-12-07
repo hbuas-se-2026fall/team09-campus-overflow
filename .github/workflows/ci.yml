@@ -1,6 +1,7 @@
 name: CI
 
 on:
+  workflow_dispatch:
   push:
     branches: [main]
   pull_request:
@@ -27,7 +28,7 @@ jobs:
 
       # 覆盖率门禁（Lab 7）：整体 ≥70%
       - name: Test
-        run: pytest -m "not integration" --cov=app --cov-report=term-missing --cov-fail-under=70
+        run: pytest -m "not integration" --cov=app --cov-report=term-missing --cov-report=xml:coverage.xml --cov-report=html:htmlcov --cov-fail-under=70
 
       # 覆盖率门禁（Lab 7）：核心聚合（domain 层）≥90%；复用上一步的 .coverage，不重跑测试
       - name: Coverage gate (core aggregates >= 90%)
@@ -36,6 +37,16 @@ jobs:
       # 契约防漂移：API 变更后必须重跑 scripts/export_openapi.py 同步 openapi.json
       - name: OpenAPI contract drift check
         run: python scripts/export_openapi.py --check
+
+      - name: Preserve backend coverage reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-coverage
+          path: |
+            coverage.xml
+            htmlcov/
+          retention-days: 14
 
   frontend:
     runs-on: ubuntu-latest
@@ -61,6 +72,9 @@ jobs:
       - name: Frontend type check
         run: pnpm run typecheck
 
+      - name: Frontend formatting
+        run: pnpm run format:check
+
       - name: Frontend tests
         run: pnpm run test:coverage
 
@@ -75,6 +89,41 @@ jobs:
 
       - name: Frontend lint
         run: pnpm run lint
+
+      - name: Preserve frontend quality evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-quality-evidence
+          path: |
+            frontend/coverage/
+            frontend/playwright-report/
+            frontend/test-results/
+          retention-days: 14
+
+  sonarqube:
+    # Community Edition scans main. Keep secrets out of fork/PR execution.
+    if: vars.SONAR_ENABLED == 'true' && github.ref == 'refs/heads/main'
+    needs: ci
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/download-artifact@v4
+        with:
+          name: backend-coverage
+      - name: Scan and enforce configured SonarQube quality gate
+        uses: SonarSource/sonarqube-scan-action@v6
+        env:
+          SONAR_HOST_URL: ${{ vars.SONAR_HOST_URL }}
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        with:
+          args: >-
+            -Dsonar.qualitygate.wait=true
+            -Dsonar.qualitygate.timeout=300
 
   frontend-container:
     runs-on: ubuntu-latest

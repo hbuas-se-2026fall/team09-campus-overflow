@@ -1,0 +1,30 @@
+{
+  "uid": "campus-business-throughput",
+  "title": "CampusOverflow - Business Throughput",
+  "description": "HTTP-success throughput over rolling 5 minutes, normalized per minute. Not lifetime domain totals. No traffic screenshots are claimed.",
+  "schemaVersion": 39,
+  "version": 1,
+  "editable": false,
+  "tags": ["campusoverflow", "business"],
+  "timezone": "Asia/Shanghai",
+  "time": { "from": "now-1h", "to": "now" },
+  "refresh": "15s",
+  "panels": [
+    {
+      "id": 1, "type": "timeseries", "title": "成功提问 / 分钟（5 分钟平滑）",
+      "description": "POST questions 201; HTTP success throughput, not total questions or unique users.",
+      "gridPos": { "x": 0, "y": 0, "w": 12, "h": 8 },
+      "datasource": { "type": "prometheus", "uid": "campus-prometheus" },
+      "targets": [{ "refId": "A", "expr": "sum(rate(campus_http_requests_total{method=\"POST\",route=\"/api/v1/questions\",status_code=\"201\"}[5m])) * 60", "legendFormat": "成功提问/分钟" }],
+      "fieldConfig": { "defaults": { "min": 0, "unit": "short" }, "overrides": [] }
+    },
+    {
+      "id": 2, "type": "timeseries", "title": "成功回答 / 分钟（5 分钟平滑）",
+      "description": "POST answers 201. No data before first matching successful request; check backend availability separately.",
+      "gridPos": { "x": 12, "y": 0, "w": 12, "h": 8 },
+      "datasource": { "type": "prometheus", "uid": "campus-prometheus" },
+      "targets": [{ "refId": "A", "expr": "sum(rate(campus_http_requests_total{method=\"POST\",route=\"/api/v1/questions/{question_id}/answers\",status_code=\"201\"}[5m])) * 60", "legendFormat": "成功回答/分钟" }],
+      "fieldConfig": { "defaults": { "min": 0, "unit": "short" }, "overrides": [] }
+    }
+  ]
+}

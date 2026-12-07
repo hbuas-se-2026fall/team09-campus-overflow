@@ -1,4 +1,4 @@
-# Sprint 1 · 聚合清单（Aggregates）
+# 聚合与领域对象清单（2026-12-07）
 
 > 事件风暴产出（Lab 3 评分点：聚合边界与不变式）。
 > 设计原则：聚合刻意收小、跨聚合只以 ID 引用、事务边界清晰优先（见 `context-map.md` 边界规则）。
@@ -10,9 +10,12 @@
 | identity | **User** | User | 实体：User<br>值对象：StudentId / StaffId / Email / PasswordHash / Nickname / College / ClassName / VerificationCode | R01–R04、L01–L04、F10–F11 |
 | qa | **Question** | Question | 实体：Question<br>值对象：Title / Body<br>实体：Vote（题票）/ Comment（题评） | Q01–Q04/Q06–Q08、V01（题）、V02、C01（题评） |
 | qa | **Answer** | Answer | 实体：Answer / Vote（答票）/ Comment（答评） | A01–A02/A05、C01（答评）、V01（答）、V03/V04 |
-| qa | **TagCatalog** | TagCatalog | 值对象：Tag（集合） | T01、T02、Q03（合法性校验源） |
-| course | **Course** | Course | 实体：Course / Enrollment | （MVP 仅 course_id 弱关联） |
+| qa | **标签目录** | TagCatalog | Tag 值对象（value/id/kind） | T01/T02/F22 |
+| qa | **Report** | Report | 举报原因、处置动作、审核记录 | F18 |
+| qa | **Bounty / 积分账户** | Bounty | 积分流水 PointsEntry、余额约束 | F07 |
+| course | **Course / Enrollment** | Course、Enrollment（独立领域实体） | 课程代码/名称/学期、选课关系 | F16–F17 |
 | reputation | **ReputationLedger** | ReputationLedger | 实体：LedgerEntry（流水行） | REP01、REP02 |
+| discovery | **Notification** | Notification | 接收人/行为人/目标/source_event_id/is_read/question_id | F04/F14/F15/F21 |
 
 > qa 内的 Comment 按挂载对象拆分：题评归属 Question 聚合、答评归属 Answer 聚合——评论生命周期跟随宿主，避免第三聚合。
 
@@ -58,8 +61,8 @@
 
 ### 4. TagCatalog 聚合（qa）
 
-- **根**：`TagCatalog`（目录本身为聚合根，持标签集合）
-- **值对象**：`Tag`（同名唯一；`kind` 取 `course` / `tech` / `custom`）
+- **根**：`TagCatalog` 对当前事务内的标签去重与归并，数据库和仓储负责持久化及全局唯一约束
+- **领域对象**：`Tag`（同名唯一；`kind` 取 `course` / `tech` / `custom`）
 - **不变式**：
   1. 目录内标签同名唯一，大小写不敏感（T02）；同名标签分类全局唯一，异类报名 409
   2. 标签无需预审核，随用随建（T02）；课程标签仅教师/助教/管理员可显式创建
@@ -69,11 +72,11 @@
 ### 5. Course 聚合（course）
 
 - **根**：`Course`
-- **包含**：`Enrollment` 实体（选课关系）
+- **关联**：`Enrollment` 是按 course_id 引用课程的独立领域实体，不是 Course 内存集合
 - **不变式**：
   1. 课程编号唯一
   2. 选课关系 = 学生 × 课程，同一学生同一课程仅一条
-- **说明**：MVP 阶段 qa 仅以 `course_id` 弱关联本聚合，无独立故事；扩展预留
+- **权限**：教师/管理员建课，学生自助选课，教职查看名录；qa 通过 CourseAccessReader 判断课程存在与准入，详见 F16/F17。
 
 ### 6. ReputationLedger 聚合（reputation）
 
@@ -87,6 +90,14 @@
 - **领域事件（发布）**：`ReputationChanged`
 
 ## 三、跨聚合协作（应用层编排）
+
+### 当前增量对象
+
+- `Report`：仅 question/answer 目标，状态 pending/resolved/dismissed；同人同目标待处理举报判重。管理员处置 dismiss/close_question/soft_delete，回答不能被关贴；审核与内容状态同步。
+- `Bounty`：open/settled/refunded；教师发起时冻结积分，采纳结算给回答者，关贴/删题退款；余额非负、每题至多一条开放悬赏由 DB 约束兜底。
+- `Notification`：接收人只能读/标记自己的通知；同 source_event_id/recipient/type 规则去重。新回答/采纳/认证/评论/二级回复/mention 同事务产生；无邮箱或学工号公开投影。mention 未知/重名/自己跳过，编辑不重发。
+
+这些是依据代码整理的边界说明，不将持久化表与概念聚合简单等同；精确事务与锁序见对应用例和集成测试。
 
 | 编排场景 | 参与聚合 | 协作方式 |
 |:---|:---|:---|

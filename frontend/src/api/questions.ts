@@ -1,5 +1,5 @@
 import { apiClient } from './client'
-import type { AnswerResponse, CommentResponse } from './types'
+import type { AnswerResponse, CommentResponse, TagCatalog, TagItem, TagKind } from './types'
 
 export type QuestionSort = 'latest' | 'votes'
 export type QuestionStatus = 'open' | 'closed'
@@ -68,10 +68,12 @@ function normalizeAnswer(answer: AnswerResponse): AnswerResponse {
 
 export const questionsApi = {
   list(params?: QuestionListParams) {
-    return apiClient.get<QuestionListResponse>('/v1/questions', { params, paramsSerializer: { indexes: null } }).then(({ data }) => ({
-      ...data,
-      items: data.items.map((item) => ({ ...item, tags: item.tags ?? [] })),
-    }))
+    return apiClient
+      .get<QuestionListResponse>('/v1/questions', { params, paramsSerializer: { indexes: null } })
+      .then(({ data }) => ({
+        ...data,
+        items: data.items.map((item) => ({ ...item, tags: item.tags ?? [] })),
+      }))
   },
   get(questionId: string) {
     return apiClient.get<QuestionDetailResponse>(`/v1/questions/${questionId}`).then(({ data }) => ({
@@ -83,10 +85,14 @@ export const questionsApi = {
     }))
   },
   create(payload: { title: string; body: string; tags?: string[]; course_id?: string | null }) {
-    return apiClient.post<QuestionResponse>('/v1/questions', payload).then(({ data }) => ({ ...data, tags: data.tags ?? [] }))
+    return apiClient
+      .post<QuestionResponse>('/v1/questions', payload)
+      .then(({ data }) => ({ ...data, tags: data.tags ?? [] }))
   },
   edit(questionId: string, payload: { title?: string; body?: string; course_id?: string | null }) {
-    return apiClient.patch<QuestionResponse>(`/v1/questions/${questionId}`, payload).then(({ data }) => ({ ...data, tags: data.tags ?? [] }))
+    return apiClient
+      .patch<QuestionResponse>(`/v1/questions/${questionId}`, payload)
+      .then(({ data }) => ({ ...data, tags: data.tags ?? [] }))
   },
   close(questionId: string) {
     return apiClient.post<void>(`/v1/questions/${questionId}/close`)
@@ -104,7 +110,9 @@ export const questionsApi = {
     return apiClient.delete<void>(`/v1/answers/${answerId}/verify`)
   },
   postAnswer(questionId: string, payload: { body: string }) {
-    return apiClient.post<AnswerResponse>(`/v1/questions/${questionId}/answers`, payload).then(({ data }) => normalizeAnswer(data))
+    return apiClient
+      .post<AnswerResponse>(`/v1/questions/${questionId}/answers`, payload)
+      .then(({ data }) => normalizeAnswer(data))
   },
   editAnswer(answerId: string, payload: { body: string }) {
     return apiClient.patch<AnswerResponse>(`/v1/answers/${answerId}`, payload).then(({ data }) => normalizeAnswer(data))
@@ -125,15 +133,30 @@ export const questionsApi = {
     return apiClient.post<void>(`/v1/answers/${answerId}/accept`)
   },
   related(questionId: string, limit = 5) {
-    return apiClient.get<QuestionListItem[]>(`/v1/questions/${questionId}/related`, { params: { limit } }).then(({ data }) => data.map((item) => ({ ...item, tags: item.tags ?? [] })))
+    return apiClient
+      .get<QuestionListItem[]>(`/v1/questions/${questionId}/related`, { params: { limit } })
+      .then(({ data }) => data.map((item) => ({ ...item, tags: item.tags ?? [] })))
   },
   getBounty(questionId: string) {
-    return apiClient.get<import('./types').BountyResponse | null>(`/v1/questions/${questionId}/bounty`).then(({ data }) => data)
+    return apiClient
+      .get<import('./types').BountyResponse | null>(`/v1/questions/${questionId}/bounty`)
+      .then(({ data }) => data)
   },
   createBounty(questionId: string, amount: number) {
-    return apiClient.post<import('./types').BountyResponse>(`/v1/questions/${questionId}/bounty`, { amount }).then(({ data }) => data)
+    return apiClient
+      .post<import('./types').BountyResponse>(`/v1/questions/${questionId}/bounty`, { amount })
+      .then(({ data }) => data)
   },
   listTags() {
     return apiClient.get<{ tags: string[] }>('/v1/tags').then(({ data }) => data.tags)
+  },
+  listTagCatalog(kind?: TagKind): Promise<TagCatalog> {
+    return apiClient.get<{ tags: string[]; items?: TagItem[] }>('/v1/tags', { params: { kind } }).then(({ data }) => ({
+      tags: data.tags,
+      items: data.items ?? data.tags.map((name) => ({ id: name, name, kind: null })),
+    }))
+  },
+  createTag(payload: { name: string; kind: TagKind }) {
+    return apiClient.post<TagItem>('/v1/tags', payload).then(({ data }) => data)
   },
 }
