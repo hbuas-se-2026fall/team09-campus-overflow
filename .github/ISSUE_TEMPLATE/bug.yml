@@ -1,0 +1,22 @@
+name: 缺陷报告
+description: 提交可复现的问题，请勿粘贴密码或令牌
+title: "[Bug] "
+body:
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: 环境与复现步骤
+      description: 版本/角色/操作步骤，使用脱敏测试数据
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: 预期与实际结果
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: 日志、截图与关联任务
+      description: 提供 request_id、状态码、PR/Issue 链接，先移除敏感字段

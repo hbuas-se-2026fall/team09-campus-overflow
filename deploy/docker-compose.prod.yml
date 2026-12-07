@@ -1,5 +1,5 @@
-# CampusOverflow 后端生产容器编排（F20）
-# - 职责范围：仅编排后端全栈（api + worker + db + redis + prometheus + grafana）
+# CampusOverflow 整栈生产容器编排（F20 + frontend）
+# - frontend + migrate + api + worker + db + redis + prometheus + grafana
 # - 前端 Nginx 接入契约：通过外部/同机边缘网络 campus_edge 访问 http://api:8000（仅反代 /api/* 与 /health），
 #   严禁将 /metrics 暴露至公网反代；Prometheus 仅在内部网络 campus_internal 凭 Bearer 令牌拉取 /metrics。
 
@@ -48,7 +48,7 @@ services:
       - /tmp
     security_opt:
       - no-new-privileges:true
-    environment:
+    environment: &backend_environment
       APP_ENV: ${APP_ENV:-prod}
       DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:?}:${POSTGRES_PASSWORD:?}@db:5432/${POSTGRES_DB:?}
       DB_POOL_SIZE: ${DB_POOL_SIZE:-20}
@@ -79,11 +79,34 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
     networks:
       - campus_internal
       - campus_edge
     expose:
       - "8000"
+
+  migrate:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.backend
+    image: ${BACKEND_IMAGE:-campusoverflow-backend:latest}
+    restart: "no"
+    command: ["alembic", "upgrade", "head"]
+    environment: *backend_environment
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - campus_internal
+    healthcheck:
+      disable: true
 
   worker:
     build:
@@ -124,6 +147,8 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
     networks:
       - campus_internal
     healthcheck:
@@ -138,6 +163,28 @@ services:
       timeout: 5s
       retries: 5
       start_period: 15s
+
+  frontend:
+    build:
+      context: ..
+      dockerfile: frontend/Dockerfile
+    image: ${FRONTEND_IMAGE:-campusoverflow-frontend:latest}
+    restart: unless-stopped
+    environment:
+      API_UPSTREAM: http://api:8000
+    depends_on:
+      api:
+        condition: service_healthy
+    networks:
+      - campus_edge
+    ports:
+      - "${FRONTEND_BIND:-127.0.0.1}:${FRONTEND_PORT:-8080}:80"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O - http://127.0.0.1/healthz | grep -q '^ok$$'"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 5s
 
   prometheus:
     image: prom/prometheus:v2.55.1

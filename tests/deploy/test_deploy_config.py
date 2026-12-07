@@ -53,7 +53,7 @@ def test_dockerfile_backend_security_and_multistage() -> None:
 
 
 def test_dockerignore_excludes_sensitive_and_non_backend_files() -> None:
-    content = (REPO_ROOT / ".dockerignore").read_text(encoding="utf-8")
+    content = (DEPLOY_DIR / "Dockerfile.backend.dockerignore").read_text(encoding="utf-8")
     for entry in (".git", ".venv", ".env", "frontend", "tests", "docs", ".agents", "*.pem"):
         assert entry in content
 

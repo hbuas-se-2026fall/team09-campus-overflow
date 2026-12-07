@@ -1,0 +1,1 @@
+node frontend/node_modules/lint-staged/bin/lint-staged.js --config frontend/lint-staged.config.mjs

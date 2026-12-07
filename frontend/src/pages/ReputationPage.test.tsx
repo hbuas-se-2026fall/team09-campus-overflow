@@ -31,7 +31,13 @@ describe('ReputationPage 组件', () => {
         total: 28,
         entries: [
           { source: 'vote', event_id: 'event-1', delta: 10, reason: '回答被点赞', occurred_at: '2026-09-15T00:00:00Z' },
-          { source: 'accept', event_id: 'event-2', delta: 15, reason: '回答被采纳', occurred_at: '2026-09-16T00:00:00Z' },
+          {
+            source: 'accept',
+            event_id: 'event-2',
+            delta: 15,
+            reason: '回答被采纳',
+            occurred_at: '2026-09-16T00:00:00Z',
+          },
         ],
       },
       isLoading: false,

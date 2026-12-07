@@ -1,4 +1,4 @@
-# CampusOverflow 后端运维手册 v1.0
+# CampusOverflow 整栈运维手册 v1.1
 
 > 适用范围：`deploy/Dockerfile.backend`、`deploy/docker-compose.prod.yml`、`deploy/prometheus.yml`、`deploy/alert_rules.yml`、`deploy/grafana/` 与后端服务排障 SOP。
 
@@ -6,7 +6,9 @@
 
 ## 一、生产部署拓扑与网络边界
 
-1. **6 服务后端全栈**：
+1. **7 个常驻服务 + 1 个一次性迁移服务**：
+   - `frontend`（Nginx，默认仅 `127.0.0.1:8080`；静态页、SPA 回退及 `/api/` 反代）
+   - `migrate`（与 API 同版本镜像；数据库健康后执行迁移，API/worker 等待成功退出）
    - `db`（`postgres:16-alpine`，`max_connections=400`、`shared_buffers=256MB`）
    - `redis`（`redis:7-alpine`，AOF 持久化、`maxmemory=256mb`、`noeviction`）
    - `api`（非 root UID `10001`、`read_only: true` + `tmpfs: /tmp`、`no-new-privileges:true`）
@@ -15,7 +17,7 @@
    - `grafana`（`11.3.1`，自动挂载 `CampusOverflow Backend Overview` 看板，关闭匿名访问与自助注册）
 2. **网络隔离与 Nginx 接入契约**：
    - `campus_internal`：承接数据库、Redis、Worker 与监控抓取内部通信。
-   - `campus_edge`：仅挂在 `api` 上，供前端 Nginx 反代容器接入 `http://api:8000`。
+   - `campus_edge`：仅连接 `api` 与 `frontend`，Nginx 反代 `http://api:8000`。
    - **安全红线**：前端 Nginx 仅应反代 `/api/*` 与 `/health`，**严禁向公网反代 `/metrics`**；Prometheus 与 Grafana 端口默认仅绑定宿主机 `127.0.0.1`（`19090` / `13000`），运维通过 SSH 隧道或内网 VPN 访问。
 
 ---
@@ -30,32 +32,30 @@ cp deploy/.env.prod.example deploy/.env.prod
 chmod 600 deploy/.env.prod
 ```
 
-### 2. 构建并启动后端全栈
+### 2. 构建并启动整栈
 
 ```bash
 docker compose --env-file deploy/.env.prod -f deploy/docker-compose.prod.yml build
-docker compose --env-file deploy/.env.prod -f deploy/docker-compose.prod.yml up -d
+docker compose --env-file deploy/.env.prod -f deploy/docker-compose.prod.yml up -d --wait --wait-timeout 120
+python scripts/smoke_frontend.py http://127.0.0.1:8080
 ```
 
 ### 3. 执行数据库迁移与初始化管理员
 
 ```bash
-# 查看当前迁移状态并升级至最新 head
+# 启动时 migrate 已升级数据库；此处只核对状态
 docker compose --env-file deploy/.env.prod -f deploy/docker-compose.prod.yml exec api alembic current
-docker compose --env-file deploy/.env.prod -f deploy/docker-compose.prod.yml exec api alembic upgrade head
 
 # 幂等初始化或提权管理员账号（口令通过临时环境变量传入，不写入文件）
 docker compose --env-file deploy/.env.prod -f deploy/docker-compose.prod.yml exec \
-  -e ADMIN_EMAIL=admin@campus.edu.cn \
-  -e ADMIN_STAFF_ID=T90001 \
-  -e ADMIN_PASSWORD='ChangeMeAdmin123' \
+  -e ADMIN_EMAIL -e ADMIN_STAFF_ID -e ADMIN_PASSWORD \
   api python scripts/seed_admin.py
 ```
 
 ### 4. 日常启停与状态检查
 
 ```bash
-# 查看 6 个容器与健康检查状态
+# 查看常驻服务与已退出迁移服务的状态
 docker compose --env-file deploy/.env.prod -f deploy/docker-compose.prod.yml ps
 
 # 查看结构化 JSON 访问与业务日志
@@ -83,11 +83,11 @@ docker compose --env-file deploy/.env.prod -f deploy/docker-compose.prod.yml exe
 
 ```bash
 # 1. 拉取/构建新版本镜像
-docker compose --env-file deploy/.env.prod -f deploy/docker-compose.prod.yml build api worker
+docker compose --env-file deploy/.env.prod -f deploy/docker-compose.prod.yml build api worker migrate frontend
 # 2. 先升级数据库迁移（如本版本无迁移会安全跳过）
-docker compose --env-file deploy/.env.prod -f deploy/docker-compose.prod.yml run --rm --no-deps api alembic upgrade head
+docker compose --env-file deploy/.env.prod -f deploy/docker-compose.prod.yml run --rm --no-deps migrate
 # 3. 滚动重建 api 与 worker
-docker compose --env-file deploy/.env.prod -f deploy/docker-compose.prod.yml up -d api worker
+docker compose --env-file deploy/.env.prod -f deploy/docker-compose.prod.yml up -d --wait --wait-timeout 120
 # 4. 探活确认（仅使用 GET /health，框架不支持 HEAD）
 docker compose --env-file deploy/.env.prod -f deploy/docker-compose.prod.yml exec -T api \
   python -c "import urllib.request; assert urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=5).status == 200"
@@ -101,7 +101,7 @@ docker compose --env-file deploy/.env.prod -f deploy/docker-compose.prod.yml exe
    docker compose --env-file deploy/.env.prod -f deploy/docker-compose.prod.yml exec -T db \
      pg_restore -U campus -d campus --clean --if-exists < /var/backups/campusoverflow/<目标备份>.dump
    ```
-3. **切回上一版本镜像标签**并启动：修改 `deploy/.env.prod` 中的 `BACKEND_IMAGE` 为上一稳定 Tag，执行 `docker compose ... up -d api worker`。
+3. **切回上一版本成对镜像标签和对应代码版本**：`BACKEND_IMAGE` 与 `FRONTEND_IMAGE` 必须属于同一稳定提交；先确认数据库迁移兼容，不能让旧镜像自动改动新数据库。切回后执行整栈启动及 `scripts/smoke_frontend.py`。
 4. **复验**：确认 `/health` 返回 `200`，Grafana 看板 `CampusBackendDown` 恢复 `UP`。
 
 ---
@@ -114,6 +114,14 @@ docker compose --env-file deploy/.env.prod -f deploy/docker-compose.prod.yml exe
   3. `CampusHighLatencyP95`（Warning）：全站 `P95` 延迟 `> 500ms` 持续 `5m`。
   4. `CampusDbPoolNearExhaustion`（Warning）：`campus_db_pool_checked_out / campus_db_pool_size > 0.85` 持续 `3m`。
 - **Grafana**：访问 `http://127.0.0.1:${GRAFANA_PORT:-13000}`，默认打开 `CampusOverflow Backend Overview` 看板，查看 7 个核心视图（实例状态、分状态码吞吐、在途请求、P50/P95/P99 延迟、4xx/5xx 错误率、连接池 4 指标、路由模板 Top 10）。
+
+- **业务吞吐**：新增 `CampusOverflow - Business Throughput` 看板，显示成功提问/回答每分钟数量（5 分钟 `rate` 平滑），来源为 `campus_http_requests_total` 的 POST 路由模板与 201 状态。不是数据库累计数、独立用户数或最终学习成效；首次匹配请求前可能无数据，应同时看基础看板的 UP/抓取状态。真实环境产生流量并保存带时间范围的截图后，才能当上线证据。
+
+### 前端异常与交付边界
+
+前端健康探针为 `/healthz`，后端反代探针 `/health`，API 为同域 `/api/v1`；`/questions/...` 刷新依赖 SPA fallback，`/metrics` 经前端必须为 404。使用 `python scripts/smoke_frontend.py <前端地址>` 同时验证静态入口、刷新回退、API JSON 与指标隔离。502 先检查 API 健康及 `API_UPSTREAM`；旧页面资源 404 检查配对镜像版本、浏览器缓存及 Nginx 配置。详见 [前端部署](frontend-deployment.md)。
+
+截至 2026-12-07 用户没有现成服务器/SonarQube。生产 URL、HTTPS、SMTP 实收、部署 Job、友测、扫描截图仍待真实环境验证，不能从 Compose 文件或本地冒烟推定已上线。Sonar 启用方式见 [技术债报告](sprint/tech-debt-report.md)。
 
 ---
 

@@ -5,6 +5,8 @@
 .agents
 .workbuddy-ai
 .screenshots
+.superpowers
+tmp
 
 # 本地 Python 与缓存产物
 .venv
@@ -27,9 +29,15 @@ id_rsa*
 id_ed25519*
 Gzy13277260123*
 *.log
+frontend/.env
+frontend/.env.*
 
-# 前端、文档、测试与本地启动器（后端镜像零需携带）
-frontend
+# 构建产物不进入上下文；前端源码需要用于 frontend/Dockerfile
+frontend/node_modules
+frontend/dist
+frontend/coverage
+frontend/playwright-report
+frontend/test-results
 tests
 docs
 CampusOverflow-Launcher.exe
