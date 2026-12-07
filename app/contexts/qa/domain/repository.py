@@ -18,7 +18,7 @@ from app.contexts.qa.domain.report import (
     ReportTargetType,
     ResolutionNote,
 )
-from app.contexts.qa.domain.tag import _MAX_TAGS_PER_QUESTION, Tag
+from app.contexts.qa.domain.tag import _MAX_TAGS_PER_QUESTION, Tag, TagKind
 from app.contexts.qa.domain.vote import Vote, VoteTarget
 from app.shared.errors import DomainValidationError
 from app.shared.text_validation import reject_unsafe_text
@@ -319,8 +319,8 @@ class TagCatalogRepository(Protocol):
         """按归并键取目录内标签，不存在则创建（幂等）。"""
         ...
 
-    async def list_all(self) -> list[Tag]:
-        """列出目录全部标签（显示名 = 建目时的规范名）。"""
+    async def list_all(self, kind: TagKind | None = None) -> list[Tag]:
+        """列出目录标签（可按 course/tech/custom 过滤；None = 全部）。"""
         ...
 
 

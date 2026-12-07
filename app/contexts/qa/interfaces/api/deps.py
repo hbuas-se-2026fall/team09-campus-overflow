@@ -21,10 +21,13 @@ from app.contexts.course.application.ports import (
 )
 from app.contexts.course.interfaces.api.deps import get_course_access_reader
 from app.contexts.discovery.interfaces.api.deps import get_notification_writer
+from app.contexts.identity.interfaces.api.deps import MentionDirectoryDep
 from app.contexts.qa.application.bounty_service import BountyService
+from app.contexts.qa.application.mention_notifier import MentionNotifier
 from app.contexts.qa.application.ports import (
     CourseAccessReader,
     CourseSummary,
+    MentionDirectory,
     NotificationWriter,
 )
 from app.contexts.qa.domain.repository import (
@@ -153,6 +156,23 @@ def get_report_target_preview_reader(
     return SqlAlchemyReportTargetPreviewReader(session)
 
 
+class _MentionDirectoryAdapter:
+    """F21 防腐层：把 identity 已发布语言适配为 qa 应用层窄端口。"""
+
+    def __init__(self, directory: MentionDirectory) -> None:
+        self._directory = directory
+
+    async def resolve_display_names(self, names: Iterable[str]) -> dict[str, UUID]:
+        return await self._directory.resolve_display_names(names)
+
+
+def get_mention_notifier(
+    directory: MentionDirectoryDep,
+    writer: NotificationWriterDep,
+) -> MentionNotifier:
+    return MentionNotifier(_MentionDirectoryAdapter(directory), writer)
+
+
 QuestionRepo = Annotated[QuestionRepository, Depends(get_question_repository)]
 AnswerRepo = Annotated[AnswerRepository, Depends(get_answer_repository)]
 VoteRepo = Annotated[VoteRepository, Depends(get_vote_repository)]
@@ -177,4 +197,7 @@ CourseLeaderboardRepo = Annotated[
 ReportRepo = Annotated[ReportRepository, Depends(get_report_repository)]
 ReportTargetPreviewReaderDep = Annotated[
     ReportTargetPreviewReader, Depends(get_report_target_preview_reader)
+]
+MentionNotifierDep = Annotated[
+    MentionNotifier, Depends(get_mention_notifier)
 ]

@@ -238,6 +238,25 @@
   - 后端生产栈通过 `deploy/docker-compose.prod.yml` 在共享桥接网络 `campus_edge` 上暴露内部服务名 `api:8000`；
   - 前端 Nginx 反代容器只需加入 `campus_edge` 并代理 `/api/*` 与 `/health` 至 `http://api:8000`（后端已启用 `--proxy-headers`）；**严禁向公网反代暴露 `/metrics`**（仅供内网 `campus_internal` Prometheus 凭 Bearer 令牌采集）。
 
+## 四点二十二、`@` 展示名提醒（F21）
+
+- **触发面**：发布问题（标题 + 正文）、发布回答（正文）、发布评论/二级回复（正文）；编辑内容不重复触发。
+- **解析口径**：
+  - 只识别 `@` 后连续词字符片段（Unicode 字母/数字/下划线/`#`/`·`/`-`，1–50 字），在空白或中文/英文标点处截断；`@` 前紧邻 ASCII 字母/数字/下划线时不解析（避免邮箱误判）；
+  - 单条内容按大小写不敏感去重，最多 10 个候选；尾部标点自动剥离。
+- **收件人裁决**：昵称（`users.nickname`）精确匹配；默认回退展示名 `学生/教师/助教/管理员/用户#8位hex` 按用户 ID 前缀 + 角色反查；未知名称、同名歧义、自提及均静默跳过。
+- **通知形态**：`type="mention"`，`target_type` 为 `question`/`answer`/`comment`，`target_id` 为内容 ID，`source_event_id` 为内容 ID，`question_id` 为所属问题；复用通知列表/未读数/已读接口，库级 `(type, source_event_id, recipient_id)` 唯一键保证同事件同收件人只一条。
+
+## 四点二十三、标签三分类（F22）
+
+- **分类枚举**：`kind` 取 `course`（课程）、`tech`（技术）、`custom`（自定义）；存量标签由迁移回填 `custom`。
+- **`GET /api/v1/tags`**：保留原有 `tags: string[]`（码点序）以兼容前端；增量返回 `items: [{id, name, kind}]`；新增可选 `kind` Query 过滤（非法值 **422**）。
+- **`POST /api/v1/tags`**（登录用户）：请求体 `{name, kind}`（`extra="forbid"`，名称 1–50 字，沿用标签白名单字符）；
+  - 幂等“创建/确保”：同名同分类返回 **200**；
+  - 同名异分类 → **409**（`detail: "同名标签已存在且分类不同"`）；
+  - `kind="course"` 仅 `teacher`/`ta`/`admin` 可创建，学生 → **403**；
+  - 提问/编辑问题的 `tags` 仍为字符串数组，直接复用目录既有分类；新标签默认 `custom`。
+
 ## 五、开发期调试入口
 
 后端跑起来后直接开 **Swagger UI**：`http://localhost:<port>/docs`——交互式调试每个端点，与 `openapi.json` 同源生成。

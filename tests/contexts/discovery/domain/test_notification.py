@@ -16,6 +16,7 @@ from app.contexts.discovery.domain.notification import (
 def test_notification_enums_include_comment_replied_and_comment_target() -> None:
     assert NotificationType.COMMENT_REPLIED.value == "comment_replied"
     assert NotificationType.ANSWER_VERIFIED.value == "answer_verified"
+    assert NotificationType.MENTION.value == "mention"
     assert len(NotificationType.ANSWER_VERIFIED.value) <= 20
     assert NotificationTargetType.COMMENT.value == "comment"
 

@@ -50,7 +50,7 @@
 | 31 | 反对票 | Downvote | 反向投票，声誉减分的触发源 |
 | 32 | 采纳 | Acceptance | 提问者将某回答标记为最佳答案的动作 |
 | 33 | 最佳答案 | Accepted Answer | 被采纳的回答，恒排答案区最前 |
-| 34 | 标签 | Tag | 内容主题的值对象，同名唯一 |
+| 34 | 标签 | Tag | 内容主题的值对象，同名唯一，分 course / tech / custom 三类 |
 | 35 | 标签目录 | Tag Catalog | 全站合法标签的集合，TagCatalog 聚合根 |
 | 36 | 关闭问题 | Close Question | 提问者终结问题的动作；关闭后禁止投票与回答 |
 

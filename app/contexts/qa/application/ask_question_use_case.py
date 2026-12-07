@@ -4,6 +4,7 @@ from app.contexts.qa.application.commands import AskQuestionCommand
 from app.contexts.qa.application.course_access_policy import (
     ensure_course_question_access,
 )
+from app.contexts.qa.application.mention_notifier import MentionNotifier
 from app.contexts.qa.application.ports import CourseAccessReader
 from app.contexts.qa.domain.question import Question
 from app.contexts.qa.domain.repository import QuestionRepository, TagCatalogRepository
@@ -24,10 +25,12 @@ class AskQuestionUseCase:
         repository: QuestionRepository,
         tag_repository: TagCatalogRepository,
         course_reader: CourseAccessReader | None = None,
+        mention_notifier: MentionNotifier | None = None,
     ) -> None:
         self._repository = repository
         self._tag_repository = tag_repository
         self._course_reader = course_reader
+        self._mention_notifier = mention_notifier
 
     async def execute(self, command: AskQuestionCommand) -> Question:
         await ensure_course_question_access(
@@ -47,4 +50,13 @@ class AskQuestionUseCase:
             course_id=command.course_id,
         )
         await self._repository.add(question)
+        if self._mention_notifier is not None:
+            await self._mention_notifier.notify(
+                texts=(command.title, command.body),
+                actor_id=command.author_id,
+                target_type="question",
+                target_id=question.id,
+                source_event_id=question.id,
+                question_id=question.id,
+            )
         return question
