@@ -22,6 +22,11 @@ EMAIL_VERIFY_COOLDOWN_SECONDS = 60
 EMAIL_VERIFY_CODE_TTL_SECONDS = 900
 EMAIL_VERIFY_MAX_ATTEMPTS = 5
 
+# 密码重置验证码参数：60s 冷却 / 15min 有效 / 5 次错码作废
+PASSWORD_RESET_COOLDOWN_SECONDS = 60
+PASSWORD_RESET_CODE_TTL_SECONDS = 900
+PASSWORD_RESET_MAX_ATTEMPTS = 5
+
 
 class PasswordHasher(Protocol):
     """密码哈希端口：application 定义，infrastructure 提供 bcrypt 实现。"""
@@ -77,6 +82,10 @@ class RefreshTokenStore(Protocol):
 
     async def revoke(self, jti: UUID) -> None:
         """吊销：删除 refresh:{jti}，幂等。"""
+        ...
+
+    async def revoke_all_for_user(self, user_id: UUID) -> None:
+        """原子吊销该用户全部既有 Refresh 令牌及其索引，幂等。"""
         ...
 
 
@@ -143,6 +152,43 @@ class VerificationCodeSender(Protocol):
 
     async def send(self, email: str, code: str) -> None:
         """发送 6 位验证码至目标邮箱；发送故障须转为 EmailVerificationUnavailableError。"""
+        ...
+
+
+class PasswordResetStore(Protocol):
+    """密码重置验证码存储端口：独立键前缀与独立 HMAC 域，严格单次消费。"""
+
+    async def prepare_send(
+        self,
+        user_id: UUID,
+        code: str,
+        *,
+        cooldown_seconds: int,
+        code_ttl_seconds: int,
+    ) -> str:
+        """原子检查冷却并写入冷却态与验证码哈希，返回本次 send_token。"""
+        ...
+
+    async def rollback_send(self, user_id: UUID, send_token: str) -> None:
+        """发信失败时仅当 token 匹配才同时回滚冷却键与验证码键。"""
+        ...
+
+    async def verify_and_consume(
+        self,
+        user_id: UUID,
+        code: str,
+        *,
+        max_attempts: int,
+    ) -> VerificationResult:
+        """原子比对验证码：通过后立即删除（单次消费），错码累加满 max_attempts 作废删除。"""
+        ...
+
+
+class PasswordResetCodeSender(Protocol):
+    """密码重置验证码发送端口。"""
+
+    async def send(self, email: str, code: str) -> None:
+        """发送 6 位密码重置验证码至目标邮箱；故障须转为 EmailVerificationUnavailableError。"""
         ...
 
 

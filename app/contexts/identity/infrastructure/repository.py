@@ -179,6 +179,17 @@ class SqlAlchemyUserRepository:
         )
         await self._session.execute(stmt)
 
+    async def update_password_hash(
+        self, user_id: UUID, password_hash: PasswordHash
+    ) -> None:
+        stmt = (
+            sql_update(UserModel)
+            .where(UserModel.id == user_id)
+            .values(password_hash=password_hash.value, updated_at=func.now())
+            .execution_options(synchronize_session=False)
+        )
+        await self._session.execute(stmt)
+
     async def list_paginated(
         self,
         *,

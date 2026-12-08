@@ -5,12 +5,15 @@ from uuid import UUID
 from fastapi import APIRouter, HTTPException, Response, status
 
 from app.contexts.identity.application.commands import (
+    ChangePasswordCommand,
     ConfirmEmailVerificationCommand,
+    ConfirmPasswordResetCommand,
     LoginCommand,
     LogoutCommand,
     RefreshTokenCommand,
     RegisterCommand,
     SendEmailVerificationCommand,
+    SendPasswordResetCommand,
     UpdateProfileCommand,
 )
 from app.contexts.identity.application.ports import ACCESS_TOKEN_TTL
@@ -18,25 +21,36 @@ from app.contexts.identity.domain.user import User
 from app.contexts.identity.interfaces.api.deps import (
     CurrentUser,
     EmailVerificationStoreDep,
+    LoginAttemptGuardDep,
+    PasswordHasherDep,
+    PasswordResetCodeSenderDep,
+    PasswordResetStoreDep,
     PublicUserProfileReaderDep,
+    RefreshTokenStoreDep,
     UserRepo,
     VerificationCodeSenderDep,
+    build_change_password_use_case,
     build_confirm_email_verification_use_case,
+    build_confirm_password_reset_use_case,
     build_get_public_profile_use_case,
     build_login_use_case,
     build_logout_use_case,
     build_refresh_token_use_case,
     build_register_use_case,
     build_send_email_verification_use_case,
+    build_send_password_reset_use_case,
     build_update_profile_use_case,
 )
 from app.contexts.identity.interfaces.api.schemas import (
+    ChangePasswordRequest,
     ConfirmEmailVerificationRequest,
+    ConfirmPasswordResetRequest,
     LoginRequest,
     PublicUserProfileResponse,
     RefreshRequest,
     RegisterRequest,
     RegisterResponse,
+    SendPasswordResetRequest,
     TokenPairResponse,
     UpdateProfileRequest,
 )
@@ -197,6 +211,73 @@ async def confirm_email_verification(
 ) -> Response:
     await build_confirm_email_verification_use_case(users, store).execute(
         ConfirmEmailVerificationCommand(user_id=user.id, code=payload.code)
+    )
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.post(
+    "/me/password",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="已登录修改密码（校验当前密码，改密后吊销全部 Refresh 并清除登录锁定）",
+)
+async def change_password(
+    payload: ChangePasswordRequest,
+    user: CurrentUser,
+    users: UserRepo,
+    hasher: PasswordHasherDep,
+    refresh_token_store: RefreshTokenStoreDep,
+    attempt_guard: LoginAttemptGuardDep,
+) -> Response:
+    await build_change_password_use_case(
+        users, hasher, refresh_token_store, attempt_guard
+    ).execute(
+        ChangePasswordCommand(
+            user_id=user.id,
+            current_password=payload.current_password,
+            new_password=payload.new_password,
+        )
+    )
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.post(
+    "/password-reset/send",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="发送密码重置验证码（匿名可用；防邮箱枚举统一 204；60s 冷却）",
+)
+async def send_password_reset(
+    payload: SendPasswordResetRequest,
+    users: UserRepo,
+    store: PasswordResetStoreDep,
+    sender: PasswordResetCodeSenderDep,
+) -> Response:
+    await build_send_password_reset_use_case(users, store, sender).execute(
+        SendPasswordResetCommand(email=payload.email)
+    )
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.post(
+    "/password-reset/confirm",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="确认重置密码（单次消费 6 位验证码，改密后吊销全部 Refresh 并解除登录锁定）",
+)
+async def confirm_password_reset(
+    payload: ConfirmPasswordResetRequest,
+    users: UserRepo,
+    hasher: PasswordHasherDep,
+    store: PasswordResetStoreDep,
+    refresh_token_store: RefreshTokenStoreDep,
+    attempt_guard: LoginAttemptGuardDep,
+) -> Response:
+    await build_confirm_password_reset_use_case(
+        users, hasher, store, refresh_token_store, attempt_guard
+    ).execute(
+        ConfirmPasswordResetCommand(
+            email=payload.email,
+            code=payload.code,
+            new_password=payload.new_password,
+        )
     )
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 

@@ -31,7 +31,7 @@ _UNQUOTED_SECRET_KV_RE = re.compile(
 )
 # 6 位邮箱验证码（英文键名与中文提示文本）
 _CODE_KV_RE = re.compile(
-    r"(?i)([\"']?(?:verification_code|verify_code|email_code|code)[\"']?\s*[:=]\s*[\"']?)"
+    r"(?i)([\"']?(?:verification_code|verify_code|email_code|reset_code|code)[\"']?\s*[:=]\s*[\"']?)"
     r"(\d{6})(?!\d)([\"']?)"
 )
 _CN_CODE_RE = re.compile(r"(验证码(?:为|是)?\s*[：:=\s]*[\"']?)(\d{6})(?!\d)([\"']?)")
@@ -65,7 +65,13 @@ def _is_sensitive_key(key: str) -> bool:
 
 def _is_verification_code_pair(key: str, value: Any) -> bool:
     lowered = key.lower()
-    if lowered not in {"code", "verify_code", "verification_code", "email_code"}:
+    if lowered not in {
+        "code",
+        "verify_code",
+        "verification_code",
+        "email_code",
+        "reset_code",
+    }:
         return False
     return isinstance(value, str) and bool(_SIX_DIGIT_RE.match(value.strip()))
 

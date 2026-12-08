@@ -37,7 +37,7 @@ IDENTITY_ERROR_STATUS: dict[type[Exception], int] = {
     VerificationCooldownError: status.HTTP_429_TOO_MANY_REQUESTS,
     InvalidVerificationCodeError: status.HTTP_400_BAD_REQUEST,
     EmailVerificationUnavailableError: status.HTTP_503_SERVICE_UNAVAILABLE,
-    # 其余 IdentityDomainError 子类（弱密码/缺身份/未知角色）：422
+    # 其余 IdentityDomainError 子类（弱密码/新旧密码相同/缺身份/未知角色）：422
     IdentityDomainError: status.HTTP_422_UNPROCESSABLE_CONTENT,
 }
 

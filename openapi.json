@@ -292,6 +292,113 @@
         ]
       }
     },
+    "/api/v1/auth/me/password": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "已登录修改密码（校验当前密码，改密后吊销全部 Refresh 并清除登录锁定）",
+        "operationId": "change_password_api_v1_auth_me_password_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangePasswordRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/auth/password-reset/send": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "发送密码重置验证码（匿名可用；防邮箱枚举统一 204；60s 冷却）",
+        "operationId": "send_password_reset_api_v1_auth_password_reset_send_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SendPasswordResetRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/password-reset/confirm": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "确认重置密码（单次消费 6 位验证码，改密后吊销全部 Refresh 并解除登录锁定）",
+        "operationId": "confirm_password_reset_api_v1_auth_password_reset_confirm_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmPasswordResetRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/users/{user_id}/profile": {
       "get": {
         "tags": [
@@ -2939,6 +3046,30 @@
         "title": "BountyResponse",
         "description": "悬赏白名单响应（F07）。"
       },
+      "ChangePasswordRequest": {
+        "properties": {
+          "current_password": {
+            "type": "string",
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Current Password"
+          },
+          "new_password": {
+            "type": "string",
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "New Password"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "current_password",
+          "new_password"
+        ],
+        "title": "ChangePasswordRequest",
+        "description": "POST /api/v1/auth/me/password 请求体。"
+      },
       "CommentRequest": {
         "properties": {
           "body": {
@@ -3033,6 +3164,37 @@
         ],
         "title": "ConfirmEmailVerificationRequest",
         "description": "POST /api/v1/auth/me/verify-email/confirm 请求体（F10）。"
+      },
+      "ConfirmPasswordResetRequest": {
+        "properties": {
+          "email": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 3,
+            "title": "Email"
+          },
+          "code": {
+            "type": "string",
+            "maxLength": 6,
+            "minLength": 6,
+            "title": "Code"
+          },
+          "new_password": {
+            "type": "string",
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "New Password"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "email",
+          "code",
+          "new_password"
+        ],
+        "title": "ConfirmPasswordResetRequest",
+        "description": "POST /api/v1/auth/password-reset/confirm 请求体。"
       },
       "CourseLeaderboardEntryResponse": {
         "properties": {
@@ -4581,6 +4743,23 @@
         ],
         "title": "ResolveReportRequest",
         "description": "POST /api/v1/admin/reports/{report_id}/resolve 请求体（F18）。"
+      },
+      "SendPasswordResetRequest": {
+        "properties": {
+          "email": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 3,
+            "title": "Email"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "email"
+        ],
+        "title": "SendPasswordResetRequest",
+        "description": "POST /api/v1/auth/password-reset/send 请求体。"
       },
       "TagItem": {
         "properties": {

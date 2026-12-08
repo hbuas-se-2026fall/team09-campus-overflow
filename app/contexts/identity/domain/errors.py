@@ -6,6 +6,10 @@ class WeakPasswordError(IdentityDomainError):
     """密码不满足强度要求（≥8 位且同时含字母和数字）。"""
 
 
+class SamePasswordError(IdentityDomainError):
+    """新密码与当前密码相同（路由层落 IdentityDomainError 422）。"""
+
+
 class EmailAlreadyExistsError(IdentityDomainError):
     """邮箱已被占用。"""
 

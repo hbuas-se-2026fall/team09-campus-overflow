@@ -72,3 +72,28 @@ class UpdateUserRoleCommand:
     actor_id: UUID
     target_user_id: UUID
     new_role: Role
+
+
+@dataclass(frozen=True, slots=True)
+class ChangePasswordCommand:
+    """已登录修改密码命令。"""
+
+    user_id: UUID
+    current_password: str
+    new_password: str
+
+
+@dataclass(frozen=True, slots=True)
+class SendPasswordResetCommand:
+    """发送密码重置验证码命令。"""
+
+    email: str
+
+
+@dataclass(frozen=True, slots=True)
+class ConfirmPasswordResetCommand:
+    """确认重置密码命令。"""
+
+    email: str
+    code: str
+    new_password: str

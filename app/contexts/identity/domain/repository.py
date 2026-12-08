@@ -4,7 +4,12 @@ from typing import Protocol
 from uuid import UUID
 
 from app.contexts.identity.domain.user import Role, User
-from app.contexts.identity.domain.value_objects import ClassName, College, Nickname
+from app.contexts.identity.domain.value_objects import (
+    ClassName,
+    College,
+    Nickname,
+    PasswordHash,
+)
 from app.shared.sentinel import UNSET, UnsetType
 
 
@@ -44,6 +49,12 @@ class UserRepository(Protocol):
 
     async def mark_email_verified(self, user_id: UUID) -> None:
         """F10：定向将 email_verified 置为 True（不覆盖资料列）。"""
+        ...
+
+    async def update_password_hash(
+        self, user_id: UUID, password_hash: PasswordHash
+    ) -> None:
+        """定向更新密码哈希与 updated_at（不覆盖资料列与 email_verified）。"""
         ...
 
     async def list_paginated(

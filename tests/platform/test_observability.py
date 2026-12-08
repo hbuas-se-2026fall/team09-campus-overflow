@@ -73,6 +73,31 @@ class TestLogSanitization:
             == "GET /callback?token=[REDACTED]&next=/home"
         )
 
+    def test_sanitize_redacts_password_management_fields(self) -> None:
+        raw = (
+            'current_password="OldPass123" new_password=NewPass456 '
+            'reset_code=819204 "reset_code": "502918" 密码重置验证码为：617283'
+        )
+        sanitized = sanitize_log_message(raw)
+        for leaked in ("OldPass123", "NewPass456", "819204", "502918", "617283"):
+            assert leaked not in sanitized, f"敏感值未脱敏: {leaked} -> {sanitized}"
+        assert sanitized.count("[REDACTED]") == 5
+
+        structured = sanitize_value(
+            {
+                "current_password": "OldPass123",
+                "new_password": "NewPass456",
+                "reset_code": "819204",
+                "email": "stu@edu.cn",
+            }
+        )
+        assert structured == {
+            "current_password": "[REDACTED]",
+            "new_password": "[REDACTED]",
+            "reset_code": "[REDACTED]",
+            "email": "stu@edu.cn",
+        }
+
     def test_sanitize_value_handles_nested_structures(self) -> None:
         data = {
             "password": "secret-password",
