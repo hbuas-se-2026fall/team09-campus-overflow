@@ -239,3 +239,36 @@ class TestRbacRoleExtension:
 
         with pytest.raises(UnknownRoleError):
             student.change_role("superadmin")  # type: ignore[arg-type]
+
+
+class TestChangePassword:
+    def test_change_password_updates_bcrypt_hash(self) -> None:
+        student = User.register(
+            role="student",
+            email_value="stu@campus.edu.cn",
+            password_hash_value="$2b$12$oldhasholdhasholdhashold",
+            identity_value="2025010101",
+        )
+        new_hash = PasswordHash("$2b$12$newhashnewhashnewhashnew")
+        student.change_password(new_hash)
+        assert student.password_hash == new_hash
+
+    def test_change_password_rejects_non_bcrypt_hash(self) -> None:
+        student = User.register(
+            role="student",
+            email_value="stu@campus.edu.cn",
+            password_hash_value="$2b$12$oldhasholdhasholdhashold",
+            identity_value="2025010101",
+        )
+        with pytest.raises(DomainValidationError, match="bcrypt"):
+            student.change_password(PasswordHash("PlainText123"))
+
+        with pytest.raises(DomainValidationError, match="bcrypt"):
+            student.change_password("PlainText123")  # type: ignore[arg-type]
+
+        # 构造绕过 __post_init__ 的非法 PasswordHash 同样必须被拦截
+        forged = object.__new__(PasswordHash)
+        object.__setattr__(forged, "value", "not-a-bcrypt-hash")
+        with pytest.raises(DomainValidationError, match="bcrypt"):
+            student.change_password(forged)
+        assert student.password_hash == PasswordHash("$2b$12$oldhasholdhasholdhashold")

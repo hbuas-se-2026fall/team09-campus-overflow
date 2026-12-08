@@ -34,8 +34,11 @@ _FAMILIES: dict[str, list[str]] = {
         "/api/v1/auth/logout",
         "/api/v1/auth/me",
         "/api/v1/auth/me/profile",
+        "/api/v1/auth/me/password",
         "/api/v1/auth/me/verify-email/send",
         "/api/v1/auth/me/verify-email/confirm",
+        "/api/v1/auth/password-reset/send",
+        "/api/v1/auth/password-reset/confirm",
     ],
     "qa": [
         "/api/v1/questions",
@@ -126,8 +129,8 @@ class TestContractCompleteness:
             for method in item
             if method in _METHODS
         ]
-        assert len(paths) == 42, f"paths 数量漂移：期望 42，实际 {len(paths)}"
-        assert len(operations) == 50, f"operations 数量漂移：期望 50，实际 {len(operations)}"
+        assert len(paths) == 45, f"paths 数量漂移：期望 45，实际 {len(paths)}"
+        assert len(operations) == 53, f"operations 数量漂移：期望 53，实际 {len(operations)}"
 
     def test_operation_ids_unique(self, schema: dict[str, Any]) -> None:
         ids = [
@@ -339,3 +342,31 @@ class TestContractConventions:
         assert status_schema["default"] == "pending"
         assert {"const": "all", "type": "string"} in status_schema["anyOf"]
         assert {"$ref": "#/components/schemas/ReportStatus"} in status_schema["anyOf"]
+
+    def test_password_management_auth_schemas_and_security(
+        self, schema: dict[str, Any]
+    ) -> None:
+        schemas = schema["components"]["schemas"]
+        change_req = schemas["ChangePasswordRequest"]
+        assert change_req.get("additionalProperties") is False
+        assert set(change_req["required"]) == {"current_password", "new_password"}
+
+        send_req = schemas["SendPasswordResetRequest"]
+        assert send_req.get("additionalProperties") is False
+        assert set(send_req["required"]) == {"email"}
+
+        confirm_req = schemas["ConfirmPasswordResetRequest"]
+        assert confirm_req.get("additionalProperties") is False
+        assert set(confirm_req["required"]) == {"email", "code", "new_password"}
+
+        change_op = schema["paths"]["/api/v1/auth/me/password"]["post"]
+        assert "204" in change_op["responses"]
+        assert change_op.get("security")
+
+        for anon_path in (
+            "/api/v1/auth/password-reset/send",
+            "/api/v1/auth/password-reset/confirm",
+        ):
+            op = schema["paths"][anon_path]["post"]
+            assert "204" in op["responses"]
+            assert not op.get("security")

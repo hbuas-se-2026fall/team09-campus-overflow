@@ -20,6 +20,7 @@ from app.contexts.identity.domain.value_objects import (
     StaffId,
     StudentId,
 )
+from app.shared.errors import DomainValidationError
 from app.shared.sentinel import UNSET, UnsetType
 
 Role = Literal["student", "teacher", "ta", "admin"]
@@ -109,6 +110,12 @@ class User:
 
     def mark_email_verified(self) -> None:
         self.email_verified = True
+
+    def change_password(self, new_password_hash: PasswordHash) -> None:
+        """更新密码哈希（不变式 1：只接受 bcrypt 形态，禁止明文）。"""
+        if not isinstance(new_password_hash, PasswordHash):
+            raise DomainValidationError("密码必须以 bcrypt 哈希存储，禁止明文")
+        self.password_hash = PasswordHash(new_password_hash.value)
 
     def change_role(self, new_role: Role) -> None:
         """变更用户角色（F15）：保留既有学号/工号，不破坏原登录句柄。"""

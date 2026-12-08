@@ -14,7 +14,10 @@ import smtplib
 from email.message import EmailMessage
 
 from app.config.settings import Settings
-from app.contexts.identity.application.ports import VerificationCodeSender
+from app.contexts.identity.application.ports import (
+    PasswordResetCodeSender,
+    VerificationCodeSender,
+)
 from app.contexts.identity.domain.errors import EmailVerificationUnavailableError
 
 logger = logging.getLogger(__name__)
@@ -41,6 +44,8 @@ class SmtpVerificationCodeSender:
         password: str = "",
         use_tls: bool = True,
         timeout_seconds: float = 10.0,
+        subject: str = "CampusOverflow 邮箱验证码",
+        body_template: str = "你的 CampusOverflow 邮箱验证码为：{code}（15 分钟内有效）。",
     ) -> None:
         self._host = host
         self._port = port
@@ -49,13 +54,15 @@ class SmtpVerificationCodeSender:
         self._password = password
         self._use_tls = use_tls
         self._timeout = timeout_seconds
+        self._subject = subject
+        self._body_template = body_template
 
     def _send_sync(self, recipient: str, code: str) -> None:
         msg = EmailMessage()
-        msg["Subject"] = "CampusOverflow 邮箱验证码"
+        msg["Subject"] = self._subject
         msg["From"] = self._from_email
         msg["To"] = recipient
-        msg.set_content(f"你的 CampusOverflow 邮箱验证码为：{code}（15 分钟内有效）。")
+        msg.set_content(self._body_template.format(code=code))
         with smtplib.SMTP(self._host, self._port, timeout=self._timeout) as client:
             if self._use_tls:
                 client.starttls()
@@ -99,3 +106,57 @@ def build_verification_code_sender(settings: Settings) -> VerificationCodeSender
     if settings.app_env == "prod":
         return UnconfiguredVerificationCodeSender()
     return DevLogVerificationCodeSender()
+
+
+class SmtpPasswordResetCodeSender(SmtpVerificationCodeSender):
+    """密码重置验证码 SMTP 适配器：复用 SMTP 传输配置，使用独立邮件主题与文案。"""
+
+    def __init__(
+        self,
+        *,
+        host: str,
+        port: int,
+        from_email: str,
+        username: str = "",
+        password: str = "",
+        use_tls: bool = True,
+        timeout_seconds: float = 10.0,
+    ) -> None:
+        super().__init__(
+            host=host,
+            port=port,
+            from_email=from_email,
+            username=username,
+            password=password,
+            use_tls=use_tls,
+            timeout_seconds=timeout_seconds,
+            subject="CampusOverflow 密码重置验证码",
+            body_template=(
+                "你的 CampusOverflow 密码重置验证码为：{code}（15 分钟内有效）。"
+                "如非本人操作请忽略本邮件。"
+            ),
+        )
+
+
+class DevLogPasswordResetCodeSender:
+    """仅限 dev / test 环境的密码重置日志占位发送器（不记录明文验证码）。"""
+
+    async def send(self, email: str, code: str) -> None:
+        del code  # 禁止将明文 6 位验证码写入日志
+        logger.info("开发/测试环境密码重置验证码（未配置 SMTP，验证码已脱敏）: email=%s", email)
+
+
+def build_password_reset_code_sender(settings: Settings) -> PasswordResetCodeSender:
+    if is_smtp_configured(settings):
+        return SmtpPasswordResetCodeSender(
+            host=settings.smtp_host.strip(),
+            port=settings.smtp_port,
+            from_email=settings.smtp_from_email.strip(),
+            username=settings.smtp_username.strip(),
+            password=settings.smtp_password,
+            use_tls=settings.smtp_use_tls,
+            timeout_seconds=settings.smtp_timeout_seconds,
+        )
+    if settings.app_env == "prod":
+        return UnconfiguredVerificationCodeSender()
+    return DevLogPasswordResetCodeSender()

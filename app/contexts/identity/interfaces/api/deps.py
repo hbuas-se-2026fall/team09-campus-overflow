@@ -7,8 +7,14 @@ from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from app.config.settings import get_settings
+from app.contexts.identity.application.change_password_use_case import (
+    ChangePasswordUseCase,
+)
 from app.contexts.identity.application.confirm_email_verification_use_case import (
     ConfirmEmailVerificationUseCase,
+)
+from app.contexts.identity.application.confirm_password_reset_use_case import (
+    ConfirmPasswordResetUseCase,
 )
 from app.contexts.identity.application.get_public_profile_use_case import (
     GetPublicUserProfileUseCase,
@@ -22,8 +28,13 @@ from app.contexts.identity.application.ports import (
     LOGIN_LOCKOUT_WINDOW,
     REFRESH_TOKEN_TTL,
     EmailVerificationStore,
+    LoginAttemptGuard,
     MentionDirectory,
+    PasswordHasher,
+    PasswordResetCodeSender,
+    PasswordResetStore,
     PublicUserProfileReader,
+    RefreshTokenStore,
     UserSummaryReader,
     VerificationCodeSender,
 )
@@ -32,11 +43,17 @@ from app.contexts.identity.application.register_use_case import RegisterUseCase
 from app.contexts.identity.application.send_email_verification_use_case import (
     SendEmailVerificationUseCase,
 )
+from app.contexts.identity.application.send_password_reset_use_case import (
+    SendPasswordResetUseCase,
+)
 from app.contexts.identity.application.update_profile_use_case import UpdateProfileUseCase
 from app.contexts.identity.application.update_user_role_use_case import UpdateUserRoleUseCase
 from app.contexts.identity.domain.repository import UserRepository
 from app.contexts.identity.domain.user import Role, User
-from app.contexts.identity.infrastructure.email_sender import build_verification_code_sender
+from app.contexts.identity.infrastructure.email_sender import (
+    build_password_reset_code_sender,
+    build_verification_code_sender,
+)
 from app.contexts.identity.infrastructure.email_verification_store import (
     RedisEmailVerificationStore,
 )
@@ -45,6 +62,9 @@ from app.contexts.identity.infrastructure.mention_directory import (
     SqlAlchemyMentionDirectory,
 )
 from app.contexts.identity.infrastructure.password_hasher import BcryptPasswordHasher
+from app.contexts.identity.infrastructure.password_reset_store import (
+    RedisPasswordResetStore,
+)
 from app.contexts.identity.infrastructure.refresh_store import RedisRefreshTokenStore
 from app.contexts.identity.infrastructure.repository import SqlAlchemyUserRepository
 from app.contexts.identity.infrastructure.token_service import JwtTokenService
@@ -99,11 +119,40 @@ def get_verification_code_sender() -> VerificationCodeSender:
     return build_verification_code_sender(get_settings())
 
 
+def get_password_hasher() -> PasswordHasher:
+    return BcryptPasswordHasher()
+
+
+def get_refresh_token_store() -> RefreshTokenStore:
+    return refresh_store
+
+
+def get_login_attempt_guard() -> LoginAttemptGuard:
+    return login_attempt_guard
+
+
+def get_password_reset_store() -> PasswordResetStore:
+    return RedisPasswordResetStore(
+        get_settings().email_verify_hmac_secret, get_redis
+    )
+
+
+def get_password_reset_code_sender() -> PasswordResetCodeSender:
+    return build_password_reset_code_sender(get_settings())
+
+
 EmailVerificationStoreDep = Annotated[
     EmailVerificationStore, Depends(get_email_verification_store)
 ]
 VerificationCodeSenderDep = Annotated[
     VerificationCodeSender, Depends(get_verification_code_sender)
+]
+PasswordHasherDep = Annotated[PasswordHasher, Depends(get_password_hasher)]
+RefreshTokenStoreDep = Annotated[RefreshTokenStore, Depends(get_refresh_token_store)]
+LoginAttemptGuardDep = Annotated[LoginAttemptGuard, Depends(get_login_attempt_guard)]
+PasswordResetStoreDep = Annotated[PasswordResetStore, Depends(get_password_reset_store)]
+PasswordResetCodeSenderDep = Annotated[
+    PasswordResetCodeSender, Depends(get_password_reset_code_sender)
 ]
 
 
@@ -124,6 +173,35 @@ def build_confirm_email_verification_use_case(
     store: EmailVerificationStore,
 ) -> ConfirmEmailVerificationUseCase:
     return ConfirmEmailVerificationUseCase(users, store)
+
+
+def build_change_password_use_case(
+    users: UserRepository,
+    hasher: PasswordHasher,
+    refresh_token_store: RefreshTokenStore,
+    attempt_guard: LoginAttemptGuard,
+) -> ChangePasswordUseCase:
+    return ChangePasswordUseCase(users, hasher, refresh_token_store, attempt_guard)
+
+
+def build_send_password_reset_use_case(
+    users: UserRepository,
+    store: PasswordResetStore,
+    sender: PasswordResetCodeSender,
+) -> SendPasswordResetUseCase:
+    return SendPasswordResetUseCase(users, store, sender)
+
+
+def build_confirm_password_reset_use_case(
+    users: UserRepository,
+    hasher: PasswordHasher,
+    store: PasswordResetStore,
+    refresh_token_store: RefreshTokenStore,
+    attempt_guard: LoginAttemptGuard,
+) -> ConfirmPasswordResetUseCase:
+    return ConfirmPasswordResetUseCase(
+        users, hasher, store, refresh_token_store, attempt_guard
+    )
 
 
 def get_user_repository(session: SessionDep) -> UserRepository:
