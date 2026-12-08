@@ -161,6 +161,13 @@
 .demo-alert {
   margin-bottom: 18px;
 }
+.auth-recovery {
+  margin-bottom: 16px;
+  text-align: right;
+}
+.auth-code-button {
+  min-width: 132px;
+}
 .auth-switch {
   margin: 20px 0 0;
   text-align: center;

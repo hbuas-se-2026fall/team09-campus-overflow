@@ -16,6 +16,10 @@ const refreshClient = axios.create({
 
 let refreshPromise: Promise<string> | null = null
 
+function isPasswordResetRequest(url: string | undefined) {
+  return url === '/v1/auth/password-reset/send' || url === '/v1/auth/password-reset/confirm'
+}
+
 async function refreshAccessToken(): Promise<string> {
   const { refreshToken } = useAuthStore.getState()
   if (!refreshToken) {
@@ -39,7 +43,7 @@ async function refreshAccessToken(): Promise<string> {
 
 apiClient.interceptors.request.use((config) => {
   const accessToken = useAuthStore.getState().accessToken
-  if (accessToken) {
+  if (accessToken && !isPasswordResetRequest(config.url)) {
     config.headers.set('Authorization', `Bearer ${accessToken}`)
   }
   return config
@@ -51,7 +55,9 @@ apiClient.interceptors.response.use(
     const originalRequest = error.config as RetryableRequestConfig | undefined
     const isRefreshRequest = originalRequest?.url?.includes('/auth/refresh')
     const isPublicAuthRequest =
-      originalRequest?.url?.includes('/auth/login') || originalRequest?.url?.includes('/auth/register')
+      originalRequest?.url?.includes('/auth/login') ||
+      originalRequest?.url?.includes('/auth/register') ||
+      isPasswordResetRequest(originalRequest?.url)
 
     if (
       error.response?.status !== 401 ||

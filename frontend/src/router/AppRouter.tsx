@@ -7,6 +7,9 @@ const AppShell = lazy(() =>
   import('../components/AppShell').then(({ AppShell: component }) => ({ default: component })),
 )
 const LoginPage = lazy(() => import('../pages/LoginPage').then(({ LoginPage: component }) => ({ default: component })))
+const ForgotPasswordPage = lazy(() =>
+  import('../pages/ForgotPasswordPage').then(({ ForgotPasswordPage: component }) => ({ default: component })),
+)
 const NewQuestionPage = lazy(() =>
   import('../pages/NewQuestionPage').then(({ NewQuestionPage: component }) => ({ default: component })),
 )
@@ -69,6 +72,7 @@ export function AppRouter() {
       <Suspense fallback={<PageLoading />}>
         <Routes>
           <Route path="/login" element={<LoginPage />} />
+          <Route path="/forgot-password" element={<ForgotPasswordPage />} />
           <Route path="/register" element={<RegisterPage />} />
           <Route element={<AppShell />}>
             <Route index element={<Navigate to="/questions" replace />} />
