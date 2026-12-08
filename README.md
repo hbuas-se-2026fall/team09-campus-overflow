@@ -5,6 +5,7 @@
 **面向高校教学场景的校园问答知识社区 —— 沉淀教学答疑，量化学习参与**
 
 [![CI](https://github.com/hbuas-se-2026fall/team09-campus-overflow/actions/workflows/ci.yml/badge.svg)](https://github.com/hbuas-se-2026fall/team09-campus-overflow/actions/workflows/ci.yml)
+[![CD](https://github.com/hbuas-se-2026fall/team09-campus-overflow/actions/workflows/cd.yml/badge.svg)](https://github.com/hbuas-se-2026fall/team09-campus-overflow/actions/workflows/cd.yml)
 ![Python](https://img.shields.io/badge/Python-3.12%2B-3776AB?logo=python&logoColor=white)
 ![FastAPI](https://img.shields.io/badge/FastAPI-0.115%2B-009688?logo=fastapi&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-4169E1?logo=postgresql&logoColor=white)
@@ -13,7 +14,7 @@
 ![OpenAPI](https://img.shields.io/badge/OpenAPI%203.1-42%20paths%20%2F%2050%20ops-6BA539?logo=openapiinitiative&logoColor=white)
 ![Coverage](https://img.shields.io/badge/Coverage-84.34%25%20(domain%2094%25)-brightgreen)
 
-[核心特性](#-核心特性) · [架构设计](#-架构设计) · [API 契约](#-api-契约与端点一览) · [快速开始](#-快速开始) · [质量门禁](#-质量门禁与-ci) · [项目结构](#-目录结构) · [文档索引](#-文档索引)
+[核心特性](#核心特性) · [架构设计](#架构设计) · [API 契约](#api-契约与端点一览) · [快速开始](#快速开始) · [质量门禁与 CI/CD](#质量门禁与-cicd) · [目录结构](#目录结构) · [文档索引](#文档索引)
 
 </div>
 
@@ -50,7 +51,7 @@
 | **缓存与异步** | Redis 7 + Celery | db0 存 Refresh / 登录锁定 / 验证码 / 热榜缓存；db1 作 Celery Broker |
 | **校验与可观测性** | Pydantic v2 + Loguru + `prometheus-client` | `extra="forbid"` 严格入参边界、统一异常分层映射、脱敏 JSON 日志、`/metrics` RED & 连接池指标 |
 | **前端技术栈** | React 18 + TypeScript 5 + Vite 6 + Ant Design 5 | TanStack React Query 数据同步 + Zustand 状态管理 |
-| **工程门禁** | pytest + pytest-cov + ruff + mypy (`--strict`) + Vitest + oxlint | GitHub Actions 双 Job 自动化门禁、8 条 AST 架构护栏 |
+| **工程门禁** | pytest + pytest-cov + ruff + mypy (`--strict`) + Vitest + Playwright + oxlint + Prettier + Husky | GitHub Actions 多 Job 自动化门禁（`ci` / `frontend` / `frontend-container` / 条件 `sonarqube`）、CD 整栈冒烟与 GHCR 配对推包、8 条 AST 架构护栏 |
 
 ---
 
@@ -180,7 +181,7 @@ flowchart LR
 
 - **Python** `3.12+`
 - **Docker**（用于拉起 PostgreSQL 16 + Redis 7）
-- **Node.js** `22+` 与 **pnpm** `10+`（仅前端需要）
+- **Node.js** `22+` 与 **pnpm** `10+`（CI 与前端容器构建锁定 `11.25.0`；仅前端需要）
 
 ### 方式一：Windows 一键启动器（推荐本地体验）
 
@@ -239,7 +240,7 @@ pnpm install
 pnpm dev          # Vite 默认代理 /api -> http://localhost:8123（可用 VITE_API_TARGET 覆盖）
 ```
 
-### 方式三：生产容器化部署与 Grafana 监控（F20）
+### 方式三：生产容器化部署与 Grafana 监控（F20 + 整栈编排）
 
 完整运维与故障排查指引见 [docs/ops-manual.md](docs/ops-manual.md)：
 
@@ -248,28 +249,34 @@ cp deploy/.env.prod.example deploy/.env.prod
 # 替换全部 CHANGE_ME_* 强随机密钥后执行：
 docker compose --env-file deploy/.env.prod -f deploy/docker-compose.prod.yml up -d --build --wait --wait-timeout 120
 python scripts/smoke_frontend.py http://127.0.0.1:8080
+
+# 幂等初始化管理员账号（口令经临时环境变量传入，不写入仓库或日志）
+docker compose --env-file deploy/.env.prod -f deploy/docker-compose.prod.yml exec \
+  -e ADMIN_EMAIL -e ADMIN_STAFF_ID -e ADMIN_PASSWORD \
+  api python scripts/seed_admin.py
 ```
 
-- 包含 7 个常驻服务：`frontend` + `db` + `redis` + 非 root `api` + `worker` + `prometheus` + `grafana`，加一次性 `migrate`；API/worker 等待迁移成功。默认前端为本机 `8080`，监控端口也仅绑定 `127.0.0.1`（Prometheus `19090` / Grafana `13000`）；Nginx 仅接入 `campus_edge` 反代 `/api/*` 与 `/health`，不公开 `/metrics`。详见 [前端部署](docs/frontend-deployment.md)。
+- 包含 **7 个常驻服务 + 1 个一次性迁移服务**：`frontend`（Nginx）+ `db` + `redis` + 非 root `api` + `worker` + `prometheus` + `grafana` + 一次性 `migrate`（API / Worker 自动等待 `migrate` 成功后启动）。
+- **网络与安全边界**：默认前端绑定宿主机 `127.0.0.1:8080`（公网建议经宿主机 Caddy / Nginx 终结 HTTPS 后反代 `127.0.0.1:8080`）；Nginx 仅接入 `campus_edge` 反代 `/api/*` 与 `/health`，明确对 `/metrics` 返回 `404`。Prometheus（`19090`）与 Grafana（`13000`，自动挂载基础总览与业务吞吐两套看板）默认仅绑定 `127.0.0.1`，运维通过 SSH 隧道访问。详见 [前端部署](docs/frontend-deployment.md) 与 [整栈运维手册](docs/ops-manual.md)。
 
 ---
 
 ## 质量门禁与 CI/CD
 
-仓库通过 [.github/workflows/ci.yml](.github/workflows/ci.yml) 在每次 `push(main)` 与 `pull_request` 执行 `ci` 与 `frontend` 双 Job 门禁，并通过 [.github/workflows/cd.yml](.github/workflows/cd.yml) 执行容器校验/推包/受控部署：
+仓库通过 [.github/workflows/ci.yml](.github/workflows/ci.yml) 在每次 `push(main)`、`pull_request` 与手动触发时执行 `ci`、`frontend`、`frontend-container`（及按变量启用的 `sonarqube`）自动化门禁，并通过 [.github/workflows/cd.yml](.github/workflows/cd.yml) 执行整栈 7+1 容器冒烟、GHCR 前后端配对镜像推送与受控 SSH 部署：
 
-| 端 | 门禁项 | 命令 | 当前实测结果 |
+| 端 | 门禁项 | 命令 | 当前实测结果（`main @ 53a0c32`） |
 |:--|:--|:--|:--|
 | 后端 | Lint | `ruff check .` | **0 违规** |
 | 后端 | 严格类型检查 | `mypy app` | `--strict` **0 错误**（190 文件） |
-| 后端 | 单元测试 + 总覆盖率 | `pytest -m "not integration" --cov=app --cov-report=term-missing --cov-fail-under=70` | 本轮 **534 passed**，总覆盖率 **84.34%**（≥ 70%） |
+| 后端 | 单元测试 + 总覆盖率 | `pytest -m "not integration" --cov=app --cov-report=term-missing --cov-fail-under=70` | **534 passed**，总覆盖率 **84.34%**（≥ 70%） |
 | 后端 | 核心聚合覆盖率 | `python -m coverage report --include="*/domain/*" --fail-under=90` | **94%**（≥ 90%） |
 | 后端 | OpenAPI 防漂移 | `python scripts/export_openapi.py --check` | 与 [openapi.json](openapi.json) 一致（42 paths / 50 ops） |
-| 后端 | 全量集成与容器冒烟 | `pytest -m integration` + 6 容器真实冒烟 | 全量真库集成 **244 passed**（384.47s，F01–F22 合计 **773 passed**）；F20 阶段 6 容器端到端冒烟 **`[ALL PASS]`**（非 root UID 10001 + Celery 异步 + Prometheus/Grafana 全绿） |
-| 前端 | 类型 / 单测 / 构建 / Lint / 格式 | `pnpm run typecheck` / `test:coverage` / `build` / `lint` / `format:check` | **56 tests / 15 files**；最大 JS 约 **289kB**；strict + unchecked index |
-| 前端 | Playwright | `pnpm run test:e2e` | 开发/生产 **61 passed / 5 环境性 skip**，另有隔离真库四角色链路 **1 passed** |
+| 后端 | 全量集成与容器冒烟 | `pytest -m integration` + 整栈容器冒烟 | 全量真库集成 **244 passed**（后端单测+集成合计 **778 passed**）；`CD #5` 整栈 7+1 容器冒烟与 GHCR 配对推包全绿（非 root UID 10001 + `migrate` + `smoke_frontend.py` + Prometheus/Grafana） |
+| 前端 | 类型 / 单测 / 构建 / Lint / 格式 | `pnpm run typecheck` / `test:coverage` / `build` / `lint` / `format:check` | **56 tests / 15 files**；最大 JS 约 **289kB**；`strict` + `noUncheckedIndexedAccess` |
+| 前端 | Playwright & 容器 | `pnpm run test:e2e` + `frontend-container` Job | `CI #38` 全绿：开发/生产 **61 passed / 5 环境性 skip**，隔离真库四角色链路 **1 passed**，Nginx 容器 `/healthz` 与 SPA 回退通过 |
 
-最新范围与限制见 [本轮测试台账](docs/test/frontend-delivery-20261207.md)。CI 保存后端 XML/HTML、前端 HTML/lcov/浏览器报告 14 天；SonarQube Job 需服务、Variables 和 Secret 启用，当前没有扫描结果。前端 94.19% 覆盖率仅为所选 API/注册校验范围，不能代表所有页面。
+最新范围与限制见 [本轮测试台账](docs/test/frontend-delivery-20261207.md)。CI 自动上传后端 XML/HTML 与前端 HTML/lcov/Playwright 报告留存 14 天；`sonarqube` Job 与 `cd.yml` 的 SSH `deploy` Job 需配置外部实例/服务器变量与 Secrets 启用（当前均处于 `skipped`）。前端 94.19% 覆盖率仅为所选 API/注册校验范围，不能代表所有页面。
 
 ---
 
@@ -277,6 +284,10 @@ python scripts/smoke_frontend.py http://127.0.0.1:8080
 
 ```text
 CampusOverflow/
+├── .github/
+│   ├── workflows/                      # CI（ci/frontend/frontend-container/sonarqube）与 CD（整栈冒烟/GHCR 推包/SSH 部署）
+│   ├── ISSUE_TEMPLATE/                 # feature / bug / acceptance 标准化 Issue 模板
+│   └── pull_request_template.md        # PR 描述与自检模板
 ├── app/
 │   ├── main.py                         # FastAPI 组装、lifespan 优雅停机、中间件与全局异常处理器注册
 │   ├── config/settings.py              # Pydantic Settings（.env 覆盖）
@@ -287,16 +298,18 @@ CampusOverflow/
 │       ├── course/                     # 课程目录 / 学生自助选课 / 选课名录 / 只读准入端口（F16）
 │       ├── qa/                         # 问题（关联课程/pg_trgm 检索）/ 回答（编辑/认证）/ 投票 / 采纳 / 评论 / 标签 / 徽章 / 悬赏 / 积分 / 课程榜单 / 内容举报与后台审核（F17–F18）
 │       ├── reputation/                 # 声誉流水 + 排行榜（Redis 缓存 + 展示名）+ Celery 记账与 DLQ 防噪（F05/F08/F11/F19）
-│       └── discovery/                  # 站内通知中心（F04/F11/F14–F15）
+│       └── discovery/                  # 站内通知中心（F04/F11/F14–F15/F21）
 ├── alembic/                            # 数据库版本化迁移脚本（当前 head：2b7c9d1e4f60）
-├── deploy/                             # 后端镜像、含前端和迁移的生产 Compose、Prometheus 告警与 Grafana 看板（F20）
-├── frontend/                           # React 18 + TypeScript 5 + Vite 6 前端工程
-├── tests/                              # 架构护栏 / 契约防漂移 / 单元 / 集成 / 部署配置校验测试
-├── scripts/                            # OpenAPI 导出校验、管理员种子（seed_admin.py）与 Windows 一键启动器源码
-├── docs/                               # 进度表、ADR、领域模型、运维手册、技术债报告、Sprint 工件、台账与工程标准
+├── deploy/                             # 后端镜像、整栈 7+1 生产 Compose、Prometheus 告警与 Grafana 基础+业务双看板（F20）
+├── frontend/                           # React 18 + TypeScript 5 + Vite 6 前端工程（含 Dockerfile、Nginx、Husky、e2e 与 e2e-live）
+├── tests/                              # 架构护栏 / 契约防漂移 / 单元 / 集成 / 部署与整栈冒烟校验测试
+├── scripts/                            # OpenAPI 导出校验、seed_admin.py、smoke_frontend.py、图表渲染与一键启动器
+├── docs/                               # 进度表、ADR-001~005、领域模型、交付图表与答辩稿（delivery/）、运维手册、技术债与台账
 ├── openapi.json                        # OpenAPI 3.1 单源接口契约
 ├── sonar-project.properties            # Lab 7 SonarQube 扫描配置（F20）
-├── docker-compose.yml                  # 本地开发 PostgreSQL 16 + Redis 7 编排
+├── CONTRIBUTING.md                     # 仓库协作规范
+├── .editorconfig                       # 统一编辑器格式约束
+├── docker-compose.yml                  # 本地开发 PostgreSQL 16 + Redis 7 + 可选前端容器编排
 └── CampusOverflow-Launcher.exe         # Windows 一键启动器
 ```
 
@@ -310,10 +323,10 @@ CampusOverflow/
 | 阶段 1 | Sprint 1 文档（故事地图 / Backlog / Gherkin / 领域模型） | **完成** |
 | 阶段 2 | Walking Skeleton（注册 → 登录 → 提问 → 列表 → 详情 + 契约交付） | **完成** |
 | 阶段 3 | 核心特性（回答 / 投票 / 采纳 / 评论 / 标签 / 声誉 + Celery / 测试冲刺 / 迭代 5 治理） | **完成** |
-| 增量特性 A/B | `F01–F15`（筛选 / 搜索 / 相关推荐 / 通知 / 榜单 / 徽章 / 悬赏 / 热榜缓存 / 读性能与 `pg_trgm` / 资料与邮箱验证 / 展示名供给与个人主页 / 编辑回答 / 软删除与全链路过滤 / 评论二级回复 / RBAC 扩展与教师认证回答） | **已交付** |
-| 增量特性 C | `F16–F18`（课程上下文与选课 / 问题关联课程与筛选榜单 / 内容举报与管理员后台） | **已交付（`v1.2.0`）** |
-| 阶段 4 上线 | `F19–F20` 与前端整栈交付（监控 / CD / 运维手册） | **进行中**：功能分支已整合，待评审合并、整栈容器实跑、线上 URL 与验收证据；未达到课程上线完成条件 |
-| MVP 补齐 | `F21–F22`（`@展示名` 提醒 / 标签 `course`/`tech`/`custom` 三分类 + `POST /tags`） | 后端已入 main；前端实现与本地回归已完成，交付状态以对应 PR 为准 |
+| 增量特性 A/B | `F01–F15`（筛选 / 搜索 / 相关推荐 / 通知 / 榜单 / 徽章 / 悬赏 / 热榜缓存 / 读性能与 `pg_trgm` / 资料与邮箱验证 / 展示名供给与个人主页 / 编辑回答 / 软删除与全链路过滤 / 评论二级回复 / RBAC 扩展与教师认证回答） | **已合入 `main`**（Issue `#11` F15 实机与 PO 人工验收待关闭） |
+| 增量特性 C | `F16–F18`（课程上下文与选课 / 问题关联课程与筛选榜单 / 内容举报与管理员后台） | **已合入 `main`**（前后端均已对接） |
+| MVP 补齐 | `F21–F22`（`@展示名` 提醒 / 标签 `course`/`tech`/`custom` 三分类 + `POST /tags`） | **已合入 `main`**（PR `#13` 后端 + PR `#14` 前端，CI `#38` 全绿） |
+| 阶段 4 上线 | `F19–F20` 与整栈交付（监控 / CD / 运维手册 / Wiki） | **进行中**：整栈容器编排、`CI #38`、`CD #5`（容器冒烟 + GHCR 推包）与 Wiki 首页已就位；待完成真实服务器上线 URL、真实流量监控截图、SonarQube 扫描、跨成员 PR 评审与正式 Release |
 
 ---
 
@@ -328,6 +341,9 @@ CampusOverflow/
 | [docs/sprint/tech-debt-report.md](docs/sprint/tech-debt-report.md) | 全栈技术债、质量范围与 Sonar 启用说明 |
 | [docs/delivery/closeout-checklist.md](docs/delivery/closeout-checklist.md) | 剩余课程证据与真实验收边界 |
 | [docs/delivery/demo-defense.md](docs/delivery/demo-defense.md) | 8 分钟演示、7 分钟技术讲解与分角色问答准备稿 |
+| [docs/delivery/diagrams.md](docs/delivery/diagrams.md) | 故事地图、上下文映射图与领域事件流图（含 PNG / PDF 导出） |
+| [GitHub Wiki 首页](https://github.com/hbuas-se-2026fall/team09-campus-overflow/wiki) | 团队知识库导航、交付边界与协作指引 |
+| [组织任务看板 #28](https://github.com/orgs/hbuas-se-2026fall/projects/28) · [Issue #11](https://github.com/hbuas-se-2026fall/team09-campus-overflow/issues/11) | 团队看板（需组织权限）与 F15 联调验收跟踪 |
 | [docs/sprint/risk-register.md](docs/sprint/risk-register.md) | 12 项风险及建议责任角色 |
 | [docs/adr/](docs/adr) | ADR-001 至 ADR-005，含索引专项说明 |
 | [docs/api/CampusOverflow.postman_collection.json](docs/api/CampusOverflow.postman_collection.json) | 关键角色/标签/通知 Postman 联调集合，无真实凭证 |
@@ -341,4 +357,4 @@ CampusOverflow/
 
 ## 当前版本
 
-尚未发布整栈正式版本。2026-12-07 本轮实测后端 **534 单测 + 244 真库集成**、契约 **42 paths / 50 ops**，前端 **56 单测 + 61 浏览器回归 + 1 真库浏览器链路**；部署与合并状态见交付清单和真实 PR。用户确认没有现成服务器或 SonarQube，仍需环境、SMTP、线上 URL、监控截图、跨成员评审及 PO/课程验收，不能判为课程全部完成。
+当前主干基线为 **`main @ 53a0c32`**（截至 `2026-12-08`，尚未正式打 Tag 发布 Release）。全栈 `F01–F22` 代码、7+1 容器生产编排、双 Grafana 看板与 Wiki 首页均已合入 `main`，`CI #38` 与 `CD #5` 全绿：后端 **534 单测 + 244 真库集成（合计 778）**、覆盖率 **84.34%**（domain **94%**）、契约 **42 paths / 50 ops**；前端 **56 单测 + 61 浏览器回归 + 1 真库四角色链路**。待收口项：真实服务器部署与线上 URL、真实流量 Grafana 截图、SonarQube 真实扫描、Issue `#11` 人工/PO 验收、跨成员 PR Approve 与正式 Release。
