@@ -10,10 +10,10 @@
 | D1 | 答辩演示文稿 | `D1-答辩演示文稿.pdf` | PDF（PPTX 另交平台） | 全体分段，PO 统稿 | 待提交 |
 | D2 | 项目总结报告 | `D2-项目总结报告.pdf` | PDF，正文 15–30 页 | PO 主笔 | 待提交 |
 | D3 | 敏捷过程证据包 | `D3-agile/` | Markdown + 截图 | PO / SM | 骨架已建，待填数据 |
-| D4 | 测试报告 | `D4-测试报告.pdf` + `D4-coverage/` | PDF + 覆盖率 HTML | 后端/前端 | 待提交 |
-| D5 | Git 协作报告 | `D5-Git协作报告.md` | Markdown | PO / SM | 骨架已建，待填统计 |
-| D6 | 演示脚本与备用录屏 | `D6-演示脚本.md` + 平台 MP4 | Markdown；MP4 ≤5 分钟 | PO 主持 | 骨架已建，待排练 |
-| D7 | 源代码与部署说明 | 仓库 + README | tag `v1.0-final` | SM | **未打标签** |
+| D4 | 测试报告 | `D4-测试报告.pdf` + `D4-coverage/` | PDF + 覆盖率 HTML | 后端/前端 | **已完成**（PR #20，含实跑覆盖率 HTML） |
+| D5 | Git 协作报告 | `D5-Git协作报告.md` | Markdown | PO / SM | **已完成**（PR #19，统计与截图已填实） |
+| D6 | 演示脚本与备用录屏 | `D6-演示脚本.md` + 平台 MP4 | Markdown；MP4 ≤5 分钟 | PO 主持 | 脚本已建，待排练；录屏待录 |
+| D7 | 源代码与部署说明 | `D7-源代码与部署说明.md` + tag `v1.0-final` | Markdown + 仓库标签 | SM | **文档已写，标签待打** |
 | D8 | 个人贡献声明（含 AI 声明） | `D8-individual/学号-姓名-个人贡献声明.pdf` | PDF，本人签名 | 每位成员 | 待提交 |
 | D9 | 同伴互评表 | 在线表单 | — | 每位成员 | 答辩后 24 小时内 |
 
@@ -33,6 +33,6 @@
 ## 四、写报告时的仓库事实（截至 2026-12-09）
 
 - 默认分支 `main`，当前 HEAD 见 `git log -1`
-- 已合并 PR：12 个；Issue 仅 #11（F15 验收，仍为打开状态，待 PO 验收）与已关闭的 #2
+- 已合并 PR：18 个；Issue #2 与 #11 均已关闭（#11 的 PO 验收记录见 Issue 评论，2026-12-08 四角色页面走查）
 - 过程材料补充来源：`docs/sprint/`（product-backlog、story-map、demo-script、pr-reviews）、`docs/PROGRESS.md`、`团队证据索引表.md`
 - **仓库迁移说明（D3/D5 必须写）**：本仓库由团队独立仓库整体迁入课程大库，Issue 与 PR 历史被截断，Issue 总数与 Sprint 数不成比例；“期末突击”的误读须用 PR 描述、`docs/PROGRESS.md` 与 `团队证据索引表.md` 说明。迁移前后对应关系以 `团队证据索引表.md` 为准。
