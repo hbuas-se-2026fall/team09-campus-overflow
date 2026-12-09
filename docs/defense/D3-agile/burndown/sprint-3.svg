@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="420" viewBox="0 0 720 420" font-family="Microsoft YaHei, sans-serif">
+<rect width="720" height="420" fill="#ffffff"/>
+<text x="360.0" y="24" text-anchor="middle" font-size="15" font-weight="600" fill="#17456b">Sprint 3 燃尽图（迭代 2–5，46 故事点）</text>
+<line x1="70" y1="360.0" x2="690" y2="360.0" stroke="#e3e9ef" stroke-width="1"/>
+<text x="62" y="364.0" text-anchor="end" font-size="11" fill="#5b6b7b">0</text>
+<line x1="70" y1="296.0" x2="690" y2="296.0" stroke="#e3e9ef" stroke-width="1"/>
+<text x="62" y="300.0" text-anchor="end" font-size="11" fill="#5b6b7b">9</text>
+<line x1="70" y1="232.0" x2="690" y2="232.0" stroke="#e3e9ef" stroke-width="1"/>
+<text x="62" y="236.0" text-anchor="end" font-size="11" fill="#5b6b7b">18</text>
+<line x1="70" y1="168.0" x2="690" y2="168.0" stroke="#e3e9ef" stroke-width="1"/>
+<text x="62" y="172.0" text-anchor="end" font-size="11" fill="#5b6b7b">28</text>
+<line x1="70" y1="104.0" x2="690" y2="104.0" stroke="#e3e9ef" stroke-width="1"/>
+<text x="62" y="108.0" text-anchor="end" font-size="11" fill="#5b6b7b">37</text>
+<line x1="70" y1="40.0" x2="690" y2="40.0" stroke="#e3e9ef" stroke-width="1"/>
+<text x="62" y="44.0" text-anchor="end" font-size="11" fill="#5b6b7b">46</text>
+<line x1="70" y1="40" x2="70" y2="360" stroke="#9fb3c8"/>
+<line x1="70" y1="360" x2="690" y2="360" stroke="#9fb3c8"/>
+<text x="18" y="200" font-size="11" fill="#5b6b7b" transform="rotate(-90 18 200)" text-anchor="middle">剩余故事点</text>
+<line x1="70.0" y1="360" x2="70.0" y2="364" stroke="#9fb3c8"/>
+<text x="70.0" y="378" text-anchor="middle" font-size="10" fill="#5b6b7b">09-18</text>
+<line x1="121.7" y1="360" x2="121.7" y2="364" stroke="#9fb3c8"/>
+<text x="121.7" y="378" text-anchor="middle" font-size="10" fill="#5b6b7b">09-19</text>
+<line x1="173.3" y1="360" x2="173.3" y2="364" stroke="#9fb3c8"/>
+<text x="173.3" y="378" text-anchor="middle" font-size="10" fill="#5b6b7b">09-20</text>
+<line x1="225.0" y1="360" x2="225.0" y2="364" stroke="#9fb3c8"/>
+<text x="225.0" y="378" text-anchor="middle" font-size="10" fill="#5b6b7b">09-21</text>
+<line x1="276.7" y1="360" x2="276.7" y2="364" stroke="#9fb3c8"/>
+<text x="276.7" y="378" text-anchor="middle" font-size="10" fill="#5b6b7b">09-22</text>
+<line x1="328.3" y1="360" x2="328.3" y2="364" stroke="#9fb3c8"/>
+<text x="328.3" y="378" text-anchor="middle" font-size="10" fill="#5b6b7b">09-23</text>
+<line x1="380.0" y1="360" x2="380.0" y2="364" stroke="#9fb3c8"/>
+<text x="380.0" y="378" text-anchor="middle" font-size="10" fill="#5b6b7b">09-24</text>
+<line x1="431.7" y1="360" x2="431.7" y2="364" stroke="#9fb3c8"/>
+<text x="431.7" y="378" text-anchor="middle" font-size="10" fill="#5b6b7b">09-25</text>
+<line x1="483.3" y1="360" x2="483.3" y2="364" stroke="#9fb3c8"/>
+<text x="483.3" y="378" text-anchor="middle" font-size="10" fill="#5b6b7b">09-26</text>
+<line x1="535.0" y1="360" x2="535.0" y2="364" stroke="#9fb3c8"/>
+<text x="535.0" y="378" text-anchor="middle" font-size="10" fill="#5b6b7b">09-27</text>
+<line x1="586.7" y1="360" x2="586.7" y2="364" stroke="#9fb3c8"/>
+<text x="586.7" y="378" text-anchor="middle" font-size="10" fill="#5b6b7b">09-28</text>
+<line x1="638.3" y1="360" x2="638.3" y2="364" stroke="#9fb3c8"/>
+<text x="638.3" y="378" text-anchor="middle" font-size="10" fill="#5b6b7b">09-29</text>
+<line x1="690.0" y1="360" x2="690.0" y2="364" stroke="#9fb3c8"/>
+<text x="690.0" y="378" text-anchor="middle" font-size="10" fill="#5b6b7b">09-30</text>
+<line x1="70.0" y1="40.0" x2="690.0" y2="360.0" stroke="#9aa7b4" stroke-width="1.6" stroke-dasharray="6 4"/>
+<path d="M 70.0 40.0 L 276.7 123.5 L 328.3 193.0 L 535.0 227.8 L 586.7 276.5 L 638.3 339.1 L 690.0 339.1" fill="none" stroke="#2b5c8a" stroke-width="2.4"/>
+<circle cx="276.7" cy="123.5" r="3.4" fill="#2b5c8a"/>
+<text x="276.7" y="114.5" text-anchor="middle" font-size="10" fill="#2b5c8a">34</text>
+<circle cx="328.3" cy="193.0" r="3.4" fill="#2b5c8a"/>
+<text x="328.3" y="184.0" text-anchor="middle" font-size="10" fill="#2b5c8a">24</text>
+<circle cx="535.0" cy="227.8" r="3.4" fill="#2b5c8a"/>
+<text x="535.0" y="218.8" text-anchor="middle" font-size="10" fill="#2b5c8a">19</text>
+<circle cx="586.7" cy="276.5" r="3.4" fill="#2b5c8a"/>
+<text x="586.7" y="267.5" text-anchor="middle" font-size="10" fill="#2b5c8a">12</text>
+<circle cx="638.3" cy="339.1" r="3.4" fill="#2b5c8a"/>
+<text x="638.3" y="330.1" text-anchor="middle" font-size="10" fill="#2b5c8a">3</text>
+<line x1="510" y1="46" x2="540" y2="46" stroke="#9aa7b4" stroke-width="1.6" stroke-dasharray="6 4"/>
+<text x="546" y="50" font-size="10" fill="#5b6b7b">理想线</text>
+<line x1="600" y1="46" x2="630" y2="46" stroke="#2b5c8a" stroke-width="2.4"/>
+<text x="636" y="50" font-size="10" fill="#5b6b7b">实际线</text>
+<text x="70" y="402" font-size="10" fill="#6b7b8b">实际线停在 3：US-Q07（筛选，3 SP）经 2026-10-08 裁定顺延，不计入本迭代欠账，后由 F01/F02 收口。</text>
+</svg>
