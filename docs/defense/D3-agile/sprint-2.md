@@ -13,7 +13,7 @@
 | 起止日期 | 阶段 2（W7–W9，共 3 周），每周四下午例会 |
 | Sprint 目标（一句话） | 打通"注册→登录→提问→列表→详情"端到端最小闭环，并把接口契约交给前端 |
 | 计划故事点 / 完成故事点 | 8 项任务全部交付（2.1–2.8）；完成率 100%（覆盖率 ≥70% 一项顺延，见下） |
-| PO / SM | 孔梦园（PO） / HWY0619（SM） |
+| PO / SM | 孔梦园（PO） / 候文琰（SM） |
 
 ## 2. Sprint 计划会
 
@@ -21,10 +21,10 @@
 
 | 任务 / Issue | 用户故事 / 任务 | 估算（故事点） | 负责人 |
 |---|---|---|---|
-| 2.1 | 注册：User 聚合 + `POST /api/v1/auth/register`（bcrypt + 1MiB 请求体上限） | 5 | CactusIsland |
-| 2.2 + 2.3 | 登录：JWT Access 15min + Refresh 7d 存 Redis（GETDEL 原子轮换）；`get_current_user` + `require_roles` RBAC | 8 | CactusIsland |
-| 2.4 | 提问：Question 聚合 + `POST /api/v1/questions` | 8 | CactusIsland |
-| 2.5 + 2.6 | 列表与详情：`GET /api/v1/questions`（分页）+ `GET /api/v1/questions/{id}`（404 不泄露信息） | 5 | CactusIsland |
+| 2.1 | 注册：User 聚合 + `POST /api/v1/auth/register`（bcrypt + 1MiB 请求体上限） | 5 | 吴才卓 |
+| 2.2 + 2.3 | 登录：JWT Access 15min + Refresh 7d 存 Redis（GETDEL 原子轮换）；`get_current_user` + `require_roles` RBAC | 8 | 吴才卓 |
+| 2.4 | 提问：Question 聚合 + `POST /api/v1/questions` | 8 | 吴才卓 |
+| 2.5 + 2.6 | 列表与详情：`GET /api/v1/questions`（分页）+ `GET /api/v1/questions/{id}`（404 不泄露信息） | 5 | 吴才卓 |
 | 2.7 | 迁移纪律：`alembic revision --autogenerate` → 人工审核 → `upgrade` | 2 | 后端 |
 | 2.8 | 契约交付：`openapi.json` 导出 + CI 防漂移门禁 + 契约说明 | 3 | 后端 → 前端 |
 
@@ -59,9 +59,9 @@
 | 成员 | 计划会 | 评审会 | 回顾会 | 站会次数 |
 |---|---|---|---|---|
 | 孔梦园（PO） | 出席 | 出席 | 出席 | 3 次（每周四例会） |
-| HWY0619（SM） | 出席 | 出席 | 出席 | 3 次（每周四例会） |
-| CactusIsland（后端） | 出席 | 出席 | 出席 | 3 次（每周四例会） |
-| dog6696（前端） | 出席 | 出席 | 出席 | 3 次（每周四例会） |
+| 候文琰（SM） | 出席 | 出席 | 出席 | 3 次（每周四例会） |
+| 吴才卓（后端） | 出席 | 出席 | 出席 | 3 次（每周四例会） |
+| 郭子仪（前端） | 出席 | 出席 | 出席 | 3 次（每周四例会） |
 
 ## 6. Sprint 反思（PO）
 
