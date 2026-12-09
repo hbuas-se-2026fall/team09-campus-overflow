@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+    <title>Coverage for app\contexts\qa\interfaces\api\error_mapping.py: 100%</title>
+    <link rel="icon" sizes="32x32" href="favicon_32_cb_c827f16f.png">
+    <link rel="stylesheet" href="style_cb_0853b3de.css" type="text/css">
+    <script src="coverage_html_cb_c74880ea.js" defer></script>
+</head>
+<body class="pyfile">
+<header>
+    <div class="content">
+        <h1>
+            <span class="text">Coverage for </span><b>app<span class="sep">\</span>contexts<span class="sep">\</span>qa<span class="sep">\</span>interfaces<span class="sep">\</span>api<span class="sep">\</span>error_mapping.py</b>:
+            <span class="pc_cov">100%</span>
+        </h1>
+        <aside id="help_panel_wrapper">
+            <input id="help_panel_state" type="checkbox">
+            <label for="help_panel_state">
+                <img id="keyboard_icon" src="keybd_closed_cb_900cfef5.png" alt="Show/hide keyboard shortcuts">
+            </label>
+            <div id="help_panel">
+                <p class="legend">Shortcuts on this page</p>
+                <div class="keyhelp">
+                    <p>
+                        <kbd>r</kbd>
+                        <kbd>m</kbd>
+                        <kbd>x</kbd>
+                        &nbsp; toggle line displays
+                    </p>
+                    <p>
+                        <kbd>j</kbd>
+                        <kbd>k</kbd>
+                        &nbsp; next/prev highlighted chunk
+                    </p>
+                    <p>
+                        <kbd>0</kbd> &nbsp; (zero) top of page
+                    </p>
+                    <p>
+                        <kbd>1</kbd> &nbsp; (one) first highlighted chunk
+                    </p>
+                    <p>
+                        <kbd>[</kbd>
+                        <kbd>]</kbd>
+                        &nbsp; prev/next file
+                    </p>
+                    <p>
+                        <kbd>u</kbd> &nbsp; up to the index
+                    </p>
+                    <p>
+                        <kbd>?</kbd> &nbsp; show/hide this help
+                    </p>
+                </div>
+            </div>
+        </aside>
+        <h2>
+            <span class="text">8 statements &nbsp;</span>
+            <button type="button" class="run button_toggle_run" value="run" data-shortcut="r" title="Toggle lines run">8<span class="text"> run</span></button>
+            <button type="button" class="mis show_mis button_toggle_mis" value="mis" data-shortcut="m" title="Toggle lines missing">0<span class="text"> missing</span></button>
+            <button type="button" class="exc show_exc button_toggle_exc" value="exc" data-shortcut="x" title="Toggle lines excluded">0<span class="text"> excluded</span></button>
+        </h2>
+        <p class="text">
+            <a id="prevFileLink" class="nav" href="z_16d743c11a9713ba_deps_py.html">&#xab; prev</a> &nbsp; &nbsp;
+            <a id="indexLink" class="nav" href="index.html">&Hat; index</a> &nbsp; &nbsp;
+            <a id="nextFileLink" class="nav" href="z_16d743c11a9713ba_points_py.html">&#xbb; next</a>
+            &nbsp; &nbsp; &nbsp;
+            <a class="nav" href="https://coverage.readthedocs.io/en/7.18.0">coverage.py v7.18.0</a>,
+            created at 2026-12-09 11:17 +0800
+        </p>
+        <aside class="hidden">
+            <button type="button" class="button_next_chunk" data-shortcut="j"></button>
+            <button type="button" class="button_prev_chunk" data-shortcut="k"></button>
+            <button type="button" class="button_top_of_page" data-shortcut="0"></button>
+            <button type="button" class="button_first_chunk" data-shortcut="1"></button>
+            <button type="button" class="button_prev_file" data-shortcut="["></button>
+            <button type="button" class="button_next_file" data-shortcut="]"></button>
+            <button type="button" class="button_to_index" data-shortcut="u"></button>
+            <button type="button" class="button_show_hide_help" data-shortcut="?"></button>
+        </aside>
+    </div>
+</header>
+<main id="source">
+    <p class="pln"><span class="n"><a id="t1" href="#t1">1</a></span><span class="t"><span class="str">&quot;&quot;&quot;qa &#39046;&#22495;&#38169;&#35823; &#8594; HTTP &#29366;&#24577;&#30721;&#30340;&#21807;&#19968;&#26144;&#23556;&#65288;interfaces &#23618;&#65289;&#12290;</span>&nbsp;</span><span class="r"></span></p>
+    <p class="pln"><span class="n"><a id="t2" href="#t2">2</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
+    <p class="pln"><span class="n"><a id="t3" href="#t3">3</a></span><span class="t"><span class="str">&#22495;&#23618;&#19982;&#29992;&#20363;&#23618;&#21482;&#25243;&#19994;&#21153;&#35821;&#20041;&#24322;&#24120;&#65292;&#19981;&#24863;&#30693; HTTP&#65307;&#26412;&#27169;&#22359;&#26159; qa &#19978;&#19979;&#25991;&#21807;&#19968;&#30340;&#32763;&#35793;&#22788;&#12290;</span>&nbsp;</span><span class="r"></span></p>
+    <p class="pln"><span class="n"><a id="t4" href="#t4">4</a></span><span class="t"><span class="str">&#26032;&#22686;&#39046;&#22495;&#38169;&#35823;&#26102;&#21482;&#22312;&#27492;&#34920;&#30331;&#35760;&#65292;&#36335;&#30001;&#26080;&#38656;&#20877;&#36880;&#20010; try/except&#12290;</span>&nbsp;</span><span class="r"></span></p>
+    <p class="pln"><span class="n"><a id="t5" href="#t5">5</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
+    <p class="pln"><span class="n"><a id="t6" href="#t6">6</a></span><span class="t"><span class="str">&#27880;&#24847;&#65306;&#39046;&#22495;&#24322;&#24120;&#22788;&#29702;&#22120;&#24517;&#39035;&#12304;&#36820;&#22238;&#12305;&#21709;&#24212;&#23545;&#35937;&#12290;Starlette &#30340; ExceptionMiddleware</span>&nbsp;</span><span class="r"></span></p>
+    <p class="pln"><span class="n"><a id="t7" href="#t7">7</a></span><span class="t"><span class="str">&#22312; handler &#20869;&#37096;&#19981;&#20877;&#20108;&#27425;&#20998;&#21457;&#24322;&#24120;&#8212;&#8212;&#33509; handler &#37324; raise HTTPException&#65292;&#20250;&#36234;&#36807;</span>&nbsp;</span><span class="r"></span></p>
+    <p class="pln"><span class="n"><a id="t8" href="#t8">8</a></span><span class="t"><span class="str">ExceptionMiddleware &#30452;&#33853; ServerErrorMiddleware&#65292;&#26368;&#32456;&#21464;&#25104; 500&#12290;</span>&nbsp;</span><span class="r"></span></p>
+    <p class="pln"><span class="n"><a id="t9" href="#t9">9</a></span><span class="t"><span class="str">&quot;&quot;&quot;</span>&nbsp;</span><span class="r"></span></p>
+    <p class="pln"><span class="n"><a id="t10" href="#t10">10</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
+    <p class="run"><span class="n"><a id="t11" href="#t11">11</a></span><span class="t"><span class="key">from</span> <span class="nam">__future__</span> <span class="key">import</span> <span class="nam">annotations</span>&nbsp;</span><span class="r"></span></p>
+    <p class="pln"><span class="n"><a id="t12" href="#t12">12</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
+    <p class="run"><span class="n"><a id="t13" href="#t13">13</a></span><span class="t"><span class="key">from</span> <span class="nam">fastapi</span> <span class="key">import</span> <span class="nam">FastAPI</span><span class="op">,</span> <span class="nam">status</span>&nbsp;</span><span class="r"></span></p>
+    <p class="pln"><span class="n"><a id="t14" href="#t14">14</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
+    <p class="run"><span class="n"><a id="t15" href="#t15">15</a></span><span class="t"><span class="key">from</span> <span class="nam">app</span><span class="op">.</span><span class="nam">contexts</span><span class="op">.</span><span class="nam">qa</span><span class="op">.</span><span class="nam">domain</span> <span class="key">import</span> <span class="nam">errors</span> <span class="key">as</span> <span class="nam">qa_errors</span>&nbsp;</span><span class="r"></span></p>
+    <p class="run"><span class="n"><a id="t16" href="#t16">16</a></span><span class="t"><span class="key">from</span> <span class="nam">app</span><span class="op">.</span><span class="nam">platform</span><span class="op">.</span><span class="nam">http</span><span class="op">.</span><span class="nam">error_mapping</span> <span class="key">import</span> <span class="nam">make_domain_error_handler</span>&nbsp;</span><span class="r"></span></p>
+    <p class="pln"><span class="n"><a id="t17" href="#t17">17</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
+    <p class="pln"><span class="n"><a id="t18" href="#t18">18</a></span><span class="t"><span class="com"># &#39046;&#22495;&#38169;&#35823; &#8594; HTTP &#29366;&#24577;&#30721;&#65292;&#21807;&#19968;&#20986;&#22788;&#65288;&#19982;&#26082;&#26377;&#36335;&#30001;&#35821;&#20041;&#36880;&#26465;&#23545;&#40784;&#65289;</span>&nbsp;</span><span class="r"></span></p>
+    <p class="run"><span class="n"><a id="t19" href="#t19">19</a></span><span class="t"><span class="nam">QA_ERROR_STATUS</span><span class="op">:</span> <span class="nam">dict</span><span class="op">[</span><span class="nam">type</span><span class="op">[</span><span class="nam">Exception</span><span class="op">]</span><span class="op">,</span> <span class="nam">int</span><span class="op">]</span> <span class="op">=</span> <span class="op">{</span>&nbsp;</span><span class="r"></span></p>
+    <p class="run run2"><span class="n"><a id="t20" href="#t20">20</a></span><span class="t">    <span class="nam">qa_errors</span><span class="op">.</span><span class="nam">QuestionNotFoundError</span><span class="op">:</span> <span class="nam">status</span><span class="op">.</span><span class="nam">HTTP_404_NOT_FOUND</span><span class="op">,</span>&nbsp;</span><span class="r"></span></p>
+    <p class="run run2"><span class="n"><a id="t21" href="#t21">21</a></span><span class="t">    <span class="nam">qa_errors</span><span class="op">.</span><span class="nam">AnswerNotFoundError</span><span class="op">:</span> <span class="nam">status</span><span class="op">.</span><span class="nam">HTTP_404_NOT_FOUND</span><span class="op">,</span>&nbsp;</span><span class="r"></span></p>
+    <p class="run run2"><span class="n"><a id="t22" href="#t22">22</a></span><span class="t">    <span class="nam">qa_errors</span><span class="op">.</span><span class="nam">CommentNotFoundError</span><span class="op">:</span> <span class="nam">status</span><span class="op">.</span><span class="nam">HTTP_404_NOT_FOUND</span><span class="op">,</span>&nbsp;</span><span class="r"></span></p>
+    <p class="run run2"><span class="n"><a id="t23" href="#t23">23</a></span><span class="t">    <span class="nam">qa_errors</span><span class="op">.</span><span class="nam">CourseNotFoundError</span><span class="op">:</span> <span class="nam">status</span><span class="op">.</span><span class="nam">HTTP_404_NOT_FOUND</span><span class="op">,</span>&nbsp;</span><span class="r"></span></p>
+    <p class="run run2"><span class="n"><a id="t24" href="#t24">24</a></span><span class="t">    <span class="nam">qa_errors</span><span class="op">.</span><span class="nam">ReportNotFoundError</span><span class="op">:</span> <span class="nam">status</span><span class="op">.</span><span class="nam">HTTP_404_NOT_FOUND</span><span class="op">,</span>&nbsp;</span><span class="r"></span></p>
+    <p class="run run2"><span class="n"><a id="t25" href="#t25">25</a></span><span class="t">    <span class="nam">qa_errors</span><span class="op">.</span><span class="nam">NotQuestionAuthorError</span><span class="op">:</span> <span class="nam">status</span><span class="op">.</span><span class="nam">HTTP_403_FORBIDDEN</span><span class="op">,</span>&nbsp;</span><span class="r"></span></p>
+    <p class="run run2"><span class="n"><a id="t26" href="#t26">26</a></span><span class="t">    <span class="nam">qa_errors</span><span class="op">.</span><span class="nam">NotAnswerAuthorError</span><span class="op">:</span> <span class="nam">status</span><span class="op">.</span><span class="nam">HTTP_403_FORBIDDEN</span><span class="op">,</span>&nbsp;</span><span class="r"></span></p>
+    <p class="run run2"><span class="n"><a id="t27" href="#t27">27</a></span><span class="t">    <span class="nam">qa_errors</span><span class="op">.</span><span class="nam">CourseEnrollmentRequiredError</span><span class="op">:</span> <span class="nam">status</span><span class="op">.</span><span class="nam">HTTP_403_FORBIDDEN</span><span class="op">,</span>&nbsp;</span><span class="r"></span></p>
+    <p class="run run2"><span class="n"><a id="t28" href="#t28">28</a></span><span class="t">    <span class="nam">qa_errors</span><span class="op">.</span><span class="nam">TagPermissionDeniedError</span><span class="op">:</span> <span class="nam">status</span><span class="op">.</span><span class="nam">HTTP_403_FORBIDDEN</span><span class="op">,</span>&nbsp;</span><span class="r"></span></p>
+    <p class="run run2"><span class="n"><a id="t29" href="#t29">29</a></span><span class="t">    <span class="nam">qa_errors</span><span class="op">.</span><span class="nam">AlreadyVotedError</span><span class="op">:</span> <span class="nam">status</span><span class="op">.</span><span class="nam">HTTP_409_CONFLICT</span><span class="op">,</span>&nbsp;</span><span class="r"></span></p>
+    <p class="run run2"><span class="n"><a id="t30" href="#t30">30</a></span><span class="t">    <span class="nam">qa_errors</span><span class="op">.</span><span class="nam">AnswerAlreadyAcceptedError</span><span class="op">:</span> <span class="nam">status</span><span class="op">.</span><span class="nam">HTTP_409_CONFLICT</span><span class="op">,</span>&nbsp;</span><span class="r"></span></p>
+    <p class="run run2"><span class="n"><a id="t31" href="#t31">31</a></span><span class="t">    <span class="nam">qa_errors</span><span class="op">.</span><span class="nam">QuestionAlreadyClosedError</span><span class="op">:</span> <span class="nam">status</span><span class="op">.</span><span class="nam">HTTP_409_CONFLICT</span><span class="op">,</span>&nbsp;</span><span class="r"></span></p>
+    <p class="run run2"><span class="n"><a id="t32" href="#t32">32</a></span><span class="t">    <span class="nam">qa_errors</span><span class="op">.</span><span class="nam">QuestionClosedError</span><span class="op">:</span> <span class="nam">status</span><span class="op">.</span><span class="nam">HTTP_409_CONFLICT</span><span class="op">,</span>&nbsp;</span><span class="r"></span></p>
+    <p class="run run2"><span class="n"><a id="t33" href="#t33">33</a></span><span class="t">    <span class="nam">qa_errors</span><span class="op">.</span><span class="nam">InsufficientPointsError</span><span class="op">:</span> <span class="nam">status</span><span class="op">.</span><span class="nam">HTTP_409_CONFLICT</span><span class="op">,</span>&nbsp;</span><span class="r"></span></p>
+    <p class="run run2"><span class="n"><a id="t34" href="#t34">34</a></span><span class="t">    <span class="nam">qa_errors</span><span class="op">.</span><span class="nam">BountyAlreadyActiveError</span><span class="op">:</span> <span class="nam">status</span><span class="op">.</span><span class="nam">HTTP_409_CONFLICT</span><span class="op">,</span>&nbsp;</span><span class="r"></span></p>
+    <p class="run run2"><span class="n"><a id="t35" href="#t35">35</a></span><span class="t">    <span class="nam">qa_errors</span><span class="op">.</span><span class="nam">AcceptedAnswerCannotDeleteError</span><span class="op">:</span> <span class="nam">status</span><span class="op">.</span><span class="nam">HTTP_409_CONFLICT</span><span class="op">,</span>&nbsp;</span><span class="r"></span></p>
+    <p class="run run2"><span class="n"><a id="t36" href="#t36">36</a></span><span class="t">    <span class="nam">qa_errors</span><span class="op">.</span><span class="nam">DuplicatePendingReportError</span><span class="op">:</span> <span class="nam">status</span><span class="op">.</span><span class="nam">HTTP_409_CONFLICT</span><span class="op">,</span>&nbsp;</span><span class="r"></span></p>
+    <p class="run run2"><span class="n"><a id="t37" href="#t37">37</a></span><span class="t">    <span class="nam">qa_errors</span><span class="op">.</span><span class="nam">ReportAlreadyResolvedError</span><span class="op">:</span> <span class="nam">status</span><span class="op">.</span><span class="nam">HTTP_409_CONFLICT</span><span class="op">,</span>&nbsp;</span><span class="r"></span></p>
+    <p class="run run2"><span class="n"><a id="t38" href="#t38">38</a></span><span class="t">    <span class="nam">qa_errors</span><span class="op">.</span><span class="nam">TagKindConflictError</span><span class="op">:</span> <span class="nam">status</span><span class="op">.</span><span class="nam">HTTP_409_CONFLICT</span><span class="op">,</span>&nbsp;</span><span class="r"></span></p>
+    <p class="run run2"><span class="n"><a id="t39" href="#t39">39</a></span><span class="t">    <span class="nam">qa_errors</span><span class="op">.</span><span class="nam">InvalidReportActionError</span><span class="op">:</span> <span class="nam">status</span><span class="op">.</span><span class="nam">HTTP_422_UNPROCESSABLE_CONTENT</span><span class="op">,</span>&nbsp;</span><span class="r"></span></p>
+    <p class="run run2"><span class="n"><a id="t40" href="#t40">40</a></span><span class="t"><span class="op">}</span>&nbsp;</span><span class="r"></span></p>
+    <p class="pln"><span class="n"><a id="t41" href="#t41">41</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
+    <p class="pln"><span class="n"><a id="t42" href="#t42">42</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
+    <p class="run"><span class="n"><a id="t43" href="#t43">43</a></span><span class="t"><span class="key">def</span> <span class="nam">register_qa_error_handlers</span><span class="op">(</span><span class="nam">application</span><span class="op">:</span> <span class="nam">FastAPI</span><span class="op">)</span> <span class="op">-&gt;</span> <span class="key">None</span><span class="op">:</span>&nbsp;</span><span class="r"></span></p>
+    <p class="pln"><span class="n"><a id="t44" href="#t44">44</a></span><span class="t">    <span class="str">&quot;&quot;&quot;&#25353;&#31867;&#27880;&#20876;&#65307;Starlette &#25353; MRO &#26597;&#25214;&#65292;&#20855;&#20307;&#31867;&#20248;&#20808;&#20110;&#22522;&#31867;&#12290;&quot;&quot;&quot;</span>&nbsp;</span><span class="r"></span></p>
+    <p class="run"><span class="n"><a id="t45" href="#t45">45</a></span><span class="t">    <span class="key">for</span> <span class="nam">exc_type</span><span class="op">,</span> <span class="nam">status_code</span> <span class="key">in</span> <span class="nam">QA_ERROR_STATUS</span><span class="op">.</span><span class="nam">items</span><span class="op">(</span><span class="op">)</span><span class="op">:</span>&nbsp;</span><span class="r"></span></p>
+    <p class="run"><span class="n"><a id="t46" href="#t46">46</a></span><span class="t">        <span class="nam">application</span><span class="op">.</span><span class="nam">add_exception_handler</span><span class="op">(</span><span class="nam">exc_type</span><span class="op">,</span> <span class="nam">make_domain_error_handler</span><span class="op">(</span><span class="nam">status_code</span><span class="op">)</span><span class="op">)</span>&nbsp;</span><span class="r"></span></p>
+</main>
+<footer>
+    <div class="content">
+        <p>
+            <a class="nav" href="z_16d743c11a9713ba_deps_py.html">&#xab; prev</a> &nbsp; &nbsp;
+            <a class="nav" href="index.html">&Hat; index</a> &nbsp; &nbsp;
+            <a class="nav" href="z_16d743c11a9713ba_points_py.html">&#xbb; next</a>
+            &nbsp; &nbsp; &nbsp;
+            <a class="nav" href="https://coverage.readthedocs.io/en/7.18.0">coverage.py v7.18.0</a>,
+            created at 2026-12-09 11:17 +0800
+        </p>
+    </div>
+</footer>
+</body>
+</html>
