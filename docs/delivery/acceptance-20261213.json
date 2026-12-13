@@ -1,0 +1,28 @@
+{
+  "base": "https://campus.cactisland.com:18443",
+  "start": "2026-12-13T04:28:52.516Z",
+  "mode": "anonymous",
+  "home": {
+    "status": 200,
+    "url": "https://campus.cactisland.com:18443/",
+    "title": "CampusOverflow · 校园问答社区",
+    "revision": null
+  },
+  "/health": {
+    "status": 200,
+    "date": "Sun, 13 Dec 2026 04:28:53 GMT",
+    "revision": null,
+    "health": "ok"
+  },
+  "/api/v1/questions": {
+    "status": 200,
+    "date": "Sun, 13 Dec 2026 04:28:53 GMT",
+    "revision": null,
+    "count": 9,
+    "total": 9
+  },
+  "titleMatched": true,
+  "final": "https://campus.cactisland.com:18443/questions",
+  "rootTextLength": 1156,
+  "end": "2026-12-13T04:28:54.936Z"
+}
