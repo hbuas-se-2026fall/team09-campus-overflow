@@ -1,0 +1,47 @@
+[
+  {
+    "time": "2026-12-13T04:31:33.118Z",
+    "path": "auth/register",
+    "status": 201
+  },
+  {
+    "time": "2026-12-13T04:31:33.553Z",
+    "path": "auth/login",
+    "status": 200
+  },
+  {
+    "time": "2026-12-13T04:31:33.604Z",
+    "path": "auth/me",
+    "status": 200
+  },
+  {
+    "time": "2026-12-13T04:31:33.662Z",
+    "path": "questions",
+    "status": 200
+  },
+  {
+    "time": "2026-12-13T04:31:35.389Z",
+    "path": "questions/{id}",
+    "status": 200
+  },
+  {
+    "time": "2026-12-13T04:31:37.069Z",
+    "path": "questions/{id}",
+    "status": 200
+  },
+  {
+    "time": "2026-12-13T04:31:38.797Z",
+    "path": "questions/{id}",
+    "status": 200
+  },
+  {
+    "time": "2026-12-13T04:31:38.870Z",
+    "path": "courses",
+    "status": 200
+  },
+  {
+    "time": "2026-12-13T04:31:38.944Z",
+    "path": "auth/logout",
+    "status": 204
+  }
+]
