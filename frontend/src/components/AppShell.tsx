@@ -55,6 +55,7 @@ export function AppShell() {
     { key: '/questions', icon: <ReadOutlined />, label: <Link to="/questions">问题广场</Link> },
     { key: '/tags', icon: <TagOutlined />, label: <Link to="/tags">标签目录</Link> },
     { key: '/courses', icon: <ReadOutlined />, label: <Link to="/courses">课程中心</Link> },
+    { key: '/self-check', icon: <ExperimentOutlined />, label: <Link to="/self-check">答辩自检</Link> },
     { key: '/leaderboard', icon: <TrophyOutlined />, label: <Link to="/leaderboard">排行榜</Link> },
     ...(user
       ? [
@@ -106,7 +107,12 @@ export function AppShell() {
             <span className="brand-mark">C</span>
             <span>CampusOverflow</span>
           </Link>
-          <Menu className="main-menu" mode="horizontal" selectedKeys={[selectedMenuKey]} items={menuItems} />
+          <Menu
+            className="main-menu"
+            mode="horizontal"
+            selectedKeys={[location.pathname === '/self-check' ? '/self-check' : selectedMenuKey]}
+            items={menuItems}
+          />
           <Space className="header-actions">
             {user ? (
               <>
@@ -133,7 +139,9 @@ export function AppShell() {
         </div>
       </Content>
       <Footer className="app-footer">
-        <Typography.Text type="secondary">CampusOverflow · 校园问答社区</Typography.Text>
+        <Typography.Text type="secondary">
+          CampusOverflow · 校园问答社区 · <Link to="/self-check">答辩自检</Link>
+        </Typography.Text>
       </Footer>
     </Layout>
   )
