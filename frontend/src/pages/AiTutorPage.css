@@ -1,0 +1,224 @@
+.tutor-room {
+  max-width: 900px;
+  margin: auto;
+  color: #152f55;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-height: clamp(560px, calc(100dvh - 210px), 830px);
+}
+.tutor-room header,
+.tutor-compose > div:last-child {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.tutor-room h1 {
+  font-size: 21px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0;
+}
+.tutor-room h1 .anticon,
+.tutor-reply > .anticon {
+  color: #146aff;
+}
+.tutor-welcome {
+  margin: auto 0;
+  text-align: center;
+  padding: 28px 0;
+}
+.tutor-welcome h2 {
+  font-size: clamp(27px, 4vw, 36px);
+  letter-spacing: -0.8px;
+  margin: 18px 0 6px;
+}
+.tutor-welcome p {
+  color: #546b88;
+  margin: 0 0 30px;
+  font-size: 15px;
+}
+.tutor-orbit {
+  width: 72px;
+  height: 72px;
+  margin: auto;
+  background: linear-gradient(140deg, #2d95ff, #354cde);
+  display: grid;
+  place-items: center;
+  border-radius: 24px;
+  color: white;
+  font-size: 39px;
+  box-shadow: 0 10px 28px #2677ec30;
+  transform: rotate(-5deg);
+}
+.tutor-options {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+}
+.tutor-options button {
+  text-align: left;
+  border: 1px solid #dce5f1;
+  background: white;
+  color: #475d79;
+  cursor: pointer;
+  padding: 18px;
+  border-radius: 16px;
+  line-height: 1.65;
+  font-size: 14px;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
+}
+.tutor-options button:hover,
+.tutor-options button:focus-visible {
+  border-color: #579afc;
+  box-shadow: 0 5px 15px #287ade10;
+}
+.tutor-options strong {
+  display: flex;
+  align-items: center;
+  color: #19365b;
+  gap: 8px;
+  font-size: 16px;
+  margin-bottom: 8px;
+}
+.tutor-options .anticon {
+  font-size: 19px;
+  color: #1769df;
+}
+.tutor-options button:nth-child(2) .anticon:first-child {
+  color: #087e73;
+}
+.tutor-options button:nth-child(3) .anticon:first-child {
+  color: #7750c0;
+}
+.tutor-options .anticon:last-child {
+  margin-left: auto;
+  color: #8ba0b8;
+  font-size: 13px;
+}
+.tutor-compose {
+  border-radius: 18px;
+  padding: 12px 16px 14px;
+  background: #fff;
+  border: 1px solid #cbdaf1;
+  box-shadow: 0 6px 24px #1b4c9510;
+}
+.tutor-compose:focus-within {
+  border-color: #438efd;
+}
+.tutor-compose textarea.ant-input {
+  font-size: 16px;
+  padding: 3px 0;
+  line-height: 1.6;
+}
+.tutor-compose > div:last-child {
+  margin-top: 10px;
+  color: #687f9b;
+  font-size: 13px;
+}
+.tutor-compose .ant-btn,
+.tutor-signin {
+  height: 38px;
+  display: inline-flex;
+  align-items: center;
+  border-radius: 12px;
+  padding: 0 20px;
+}
+.tutor-signin {
+  font-size: 14px;
+  text-decoration: none;
+  background: #1665db;
+  color: white;
+}
+.tutor-room small {
+  color: #63778f;
+  line-height: 1.65;
+  text-align: center;
+}
+.tutor-log {
+  height: clamp(280px, calc(100dvh - 405px), 640px);
+  overflow: auto;
+  scrollbar-gutter: stable;
+  overscroll-behavior: contain;
+  padding: 6px 12px 8px 0;
+  flex-grow: 1;
+}
+.tutor-user,
+.tutor-reply .ant-typography {
+  white-space: pre-wrap;
+  line-height: 1.85;
+  overflow-wrap: anywhere;
+  font-size: 15px;
+}
+.tutor-user {
+  background: #165fcc;
+  color: white;
+  border-radius: 18px 18px 4px 18px;
+  padding: 10px 16px;
+  max-width: 83%;
+  width: fit-content;
+  margin-left: auto;
+}
+.tutor-reply {
+  display: flex;
+  gap: 12px;
+  margin: 20px 0;
+}
+.tutor-reply > div {
+  min-width: 0;
+  padding: 14px 18px;
+  background: white;
+  border: 1px solid #dfe7f3;
+  border-radius: 4px 18px 18px 18px;
+}
+.tutor-reply > .anticon {
+  font-size: 25px;
+  align-self: flex-start;
+}
+.tutor-reply div.ant-typography {
+  margin: 6px 0 0;
+}
+.tutor-reply [role='alert'] {
+  color: #9e3c17;
+}
+
+@media (max-width: 700px) {
+  .tutor-options {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  .tutor-options button {
+    padding: 10px 14px;
+    font-size: 13px;
+  }
+  .tutor-options strong {
+    font-size: 14px;
+    margin-bottom: 2px;
+  }
+  .tutor-welcome {
+    padding: 0;
+  }
+  .tutor-welcome p {
+    margin-bottom: 16px;
+    font-size: 14px;
+  }
+  .tutor-orbit {
+    display: none;
+  }
+  .tutor-welcome h2 {
+    margin-top: 3px;
+  }
+  .tutor-room {
+    gap: 12px;
+    min-height: 0;
+  }
+  .tutor-log {
+    height: clamp(245px, calc(100dvh - 420px), 600px);
+  }
+  .tutor-reply > .anticon {
+    display: none;
+  }
+}

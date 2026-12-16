@@ -10,6 +10,7 @@ export default defineConfig(({ mode }) => {
     plugins: [react()],
     server: {
       proxy: {
+        '/health': { target: env.VITE_API_TARGET ?? 'http://localhost:8123', changeOrigin: true },
         '/api': {
           target: env.VITE_API_TARGET ?? 'http://localhost:8123',
           changeOrigin: true,

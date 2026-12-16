@@ -1,0 +1,148 @@
+.demo-check {
+  color: #172b49;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.dc-title,
+.dc-summary,
+.dc-actions,
+.dc-stats {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.dc-title h1 {
+  margin: 0 0 6px;
+  font-size: 32px;
+  line-height: 1.2;
+}
+.dc-title > div:first-child > span,
+.demo-check p,
+.dc-name code {
+  color: #5e7088;
+}
+.dc-actions button {
+  height: 40px;
+}
+.dc-summary {
+  background: linear-gradient(110deg, #102e61, #1452a6);
+  color: white;
+  padding: 22px 26px;
+  margin: 22px 0 16px;
+  border-radius: 14px;
+}
+.dc-summary strong {
+  font-size: 23px;
+}
+.dc-summary small {
+  display: block;
+  margin-top: 6px;
+  font-size: 13px;
+  color: #d2e3ff;
+}
+.dc-stats {
+  width: 54%;
+  color: #d2e3ff;
+  font-size: 13px;
+}
+.dc-stats b {
+  display: block;
+  font-size: 20px;
+  margin-top: 4px;
+  color: white;
+}
+.dc-stats > div:last-child {
+  min-width: 100px;
+}
+.dc-list {
+  border: 1px solid #dfe6ef;
+  border-radius: 14px;
+  background: white;
+  overflow: hidden;
+}
+.dc-row {
+  display: grid;
+  grid-template-columns: 32% 1fr 9% 11% 10%;
+  padding: 14px 24px;
+  align-items: center;
+  gap: 6px;
+  border-top: 1px solid #edf0f6;
+  color: #465976;
+}
+.dc-head {
+  background: #f9fbfe;
+  border: 0;
+  font-size: 13px;
+}
+.dc-name {
+  color: #142947;
+  font-weight: 600;
+}
+.dc-name code {
+  display: block;
+  font-size: 12px;
+  font-weight: 400;
+  margin-top: 4px;
+  overflow-wrap: anywhere;
+}
+.dc-state {
+  white-space: nowrap;
+}
+.dc-state[data-state='通过'] {
+  color: #007556;
+}
+.dc-state[data-state='失败'] {
+  color: #c02739;
+}
+.dc-state[data-state='检查中'] {
+  color: #1262cd;
+}
+.dc-state[data-state='跳过'] {
+  color: #975300;
+}
+.demo-check p {
+  font-size: 13px;
+  line-height: 1.6;
+}
+@media (max-width: 800px) {
+  .dc-title,
+  .dc-summary {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  .dc-summary {
+    padding: 18px;
+  }
+  .dc-stats {
+    width: 100%;
+    gap: 6px;
+  }
+  .dc-stats b {
+    font-size: 16px;
+  }
+  .dc-stats > div:last-child {
+    min-width: 0;
+  }
+  .dc-actions button {
+    flex: 1;
+  }
+  .dc-row {
+    grid-template-columns: 1fr auto auto;
+    padding: 15px;
+    gap: 8px 14px;
+    font-size: 13px;
+  }
+  .dc-name {
+    grid-column: 1/4;
+  }
+  .dc-note {
+    grid-column: 1/4;
+  }
+  .dc-http:before {
+    content: 'HTTP ';
+  }
+  .dc-head {
+    display: none;
+  }
+}
