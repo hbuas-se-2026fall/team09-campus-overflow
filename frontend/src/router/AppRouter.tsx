@@ -6,6 +6,7 @@ import { isAdminPreview } from '../admin/mode'
 const AppShell = lazy(() =>
   import('../components/AppShell').then(({ AppShell: component }) => ({ default: component })),
 )
+const AiTutorPage = lazy(() => import('../pages/AiTutorPage'))
 const SelfCheckPage = lazy(() => import('../pages/SelfCheckPage'))
 const LoginPage = lazy(() => import('../pages/LoginPage').then(({ LoginPage: component }) => ({ default: component })))
 const NewQuestionPage = lazy(() =>
@@ -72,6 +73,7 @@ export function AppRouter() {
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
           <Route element={<AppShell />}>
+            <Route path="/ai-tutor" element={<AiTutorPage />} />
             <Route path="/self-check" element={<SelfCheckPage />} />
             <Route index element={<Navigate to="/questions" replace />} />
             <Route path="/questions" element={<QuestionsPage />} />

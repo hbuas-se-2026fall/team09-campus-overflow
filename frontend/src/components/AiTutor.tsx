@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { useTutorStatus } from '../hooks/useTutorStatus'
 import { Button, Typography, Space, Tag } from 'antd'
 import { BulbOutlined, ReadOutlined, RobotOutlined, StopOutlined } from '@ant-design/icons'
 import { Link } from 'react-router-dom'
@@ -7,15 +7,7 @@ import { askTutor, type Mode } from '../api/aiTutor'
 import './AiTutor.css'
 
 export function AiTutor({ id, answers, signedIn }: { id: string; answers: number; signedIn: boolean }) {
-  const { data: enabled } = useQuery({
-    queryKey: ['ai-tutor-available'],
-    staleTime: 60000,
-    retry: false,
-    queryFn: async ({ signal }) => {
-      const response = await fetch('/api/v1/ai/status', { credentials: 'omit', signal })
-      return response.ok && (await response.json()).enabled === true
-    },
-  })
+  const { data: enabled } = useTutorStatus()
   const [mode, setMode] = useState<Mode>()
   const [content, setContent] = useState('')
   const [busy, setBusy] = useState(false)

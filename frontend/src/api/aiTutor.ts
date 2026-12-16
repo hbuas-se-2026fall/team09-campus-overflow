@@ -28,12 +28,36 @@ export async function readEvents(body: ReadableStream<Uint8Array>, append: Appen
 }
 
 export async function askTutor(id: string, mode: Mode, signal: AbortSignal, append: Append) {
+  return streamTutor('/api/v1/questions/' + encodeURIComponent(id) + '/ai-' + mode, signal, append)
+}
+
+export type Turn = { question: string; answer: string }
+export function chatTutor(question: string, history: Turn[], signal: AbortSignal, append: Append) {
+  return streamTutor(
+    '/api/v1/ai/chat',
+    signal,
+    append,
+    JSON.stringify({
+      question,
+      history: history
+        .slice(-3)
+        .map((t) => ({ question: t.question, answer: Array.from(t.answer).slice(0, 1800).join('') })),
+    }),
+  )
+}
+
+async function streamTutor(path: string, signal: AbortSignal, append: Append, body?: string) {
   const send = (token: string) =>
-    fetch('/api/v1/questions/' + encodeURIComponent(id) + '/ai-' + mode, {
+    fetch(path, {
+      body,
       method: 'POST',
       signal,
       redirect: 'error',
-      headers: { Authorization: 'Bearer ' + token, Accept: 'text/event-stream' },
+      headers: {
+        ...(body ? { 'Content-Type': 'application/json' } : {}),
+        Authorization: 'Bearer ' + token,
+        Accept: 'text/event-stream',
+      },
     })
   const auth = useAuthStore.getState()
   if (!auth.accessToken) throw new Error('请先登录')

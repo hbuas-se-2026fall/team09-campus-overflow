@@ -154,3 +154,39 @@ async def test_only_configured_user_bypasses_both_windows(monkeypatch):
     cfg.ai_unlimited_user_id = ""
     assert await service.reserve(owner, cfg) == 50
     assert len(calls) == 2
+
+
+async def test_chat_context(site, monkeypatch):
+    async def record(cfg, messages):
+        site.calls.extend(messages)
+        yield "回答"
+
+    monkeypatch.setattr(service, "generate", record)
+    body = {
+        "question": " 再举个例子 ",
+        "history": [{"question": "问 a@example.com", "answer": "答"}],
+    }
+    r = await site.client.post("/api/v1/ai/chat", json=body)
+    assert r.status_code == 200 and '"done":true' in r.text
+    assert [x["role"] for x in site.calls] == ["system", "user", "assistant", "user"]
+    assert "@example.com" not in site.calls[1]["content"]
+    assert site.calls[-1]["content"] == "再举个例子"
+
+
+async def test_chat_guards(site):
+    url = "/api/v1/ai/chat"
+    for data in (
+        {"question": "  "},
+        {"question": "a" * 2001},
+        {"question": "x", "role": "system"},
+        {"question": "x", "history": [{"question": "a", "answer": "b"}] * 4},
+    ):
+        assert (await site.client.post(url, json=data)).status_code == 422
+    data = {"question": "什么是事务"}
+    site.retry = 15
+    assert (await site.client.post(url, json=data)).status_code == 429
+    site.cfg.ai_enabled = False
+    assert (await site.client.post(url, json=data)).status_code == 503
+    site.app.dependency_overrides.pop(get_current_user)
+    assert (await site.client.post(url, json=data)).status_code == 401
+    assert not site.calls
