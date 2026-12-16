@@ -59,11 +59,12 @@ describe('忘记密码', () => {
     })
 
     const user = await renderResetPage('/login')
-    fillResetForm('012345')
+    fireEvent.change(screen.getByLabelText('邮箱'), { target: { value: email } })
     await user.click(screen.getByRole('button', { name: '发送验证码' }))
-    expect(await screen.findByText('若该邮箱已绑定账号，验证码将发送至该邮箱。')).toBeVisible()
+    expect(await screen.findByText(/若该邮箱已绑定账号.*15 分钟/)).toBeVisible()
     expect(screen.getByRole('button', { name: /秒后可重发/ })).toBeDisabled()
 
+    fillResetForm('012345')
     await user.click(screen.getByRole('button', { name: '重置密码' }))
     expect(await screen.findByText('密码已重置，请使用新密码登录', {}, routeWait)).toBeVisible()
     expect(window.location.pathname).toBe('/login')
@@ -84,6 +85,41 @@ describe('忘记密码', () => {
         authorization: false,
       },
     ])
+  })
+
+  it('更正邮箱时清除旧验证码和提示，两个邮箱分别计算重发时间', async () => {
+    respond(204)
+    respond(204)
+    const user = await renderResetPage()
+    const address = screen.getByLabelText('邮箱')
+    const code = screen.getByLabelText('邮箱验证码')
+    fireEvent.change(address, { target: { value: email } })
+    await user.click(screen.getByRole('button', { name: '发送验证码' }))
+    expect(await screen.findByRole('button', { name: /秒后可重发/ })).toBeDisabled()
+    fireEvent.change(code, { target: { value: '012345' } })
+
+    fireEvent.change(address, { target: { value: 'other@campus.edu.cn' } })
+    expect(code).toHaveValue('')
+    expect(screen.queryByText(/若该邮箱已绑定账号/)).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: '发送验证码' }))
+    expect(await screen.findByRole('button', { name: /秒后可重发/ })).toBeDisabled()
+    fireEvent.change(address, { target: { value: email } })
+    expect(screen.getByRole('button', { name: /秒后可重发/ })).toBeDisabled()
+  })
+
+  it('仅在成功发出新验证码后清空原先填入的验证码', async () => {
+    respond(404, { detail: 'Not Found' })
+    respond(204)
+    const user = await renderResetPage()
+    fillResetForm('012345')
+    await user.click(screen.getByRole('button', { name: '发送验证码' }))
+    expect(await screen.findByText(/密码重置服务暂不可用/)).toBeVisible()
+    expect(screen.getByLabelText('邮箱验证码')).toHaveValue('012345')
+
+    await user.click(screen.getByRole('button', { name: '发送验证码' }))
+    expect(await screen.findByRole('button', { name: /秒后可重发/ })).toBeDisabled()
+    expect(screen.getByLabelText('邮箱验证码')).toHaveValue('')
+    expect(screen.getByLabelText('新密码', { exact: true })).toHaveValue(password)
   })
 
   it('在验证码或确认密码无效时不发送重置请求', async () => {

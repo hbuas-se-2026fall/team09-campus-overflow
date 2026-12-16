@@ -28,15 +28,23 @@ export function ForgotPasswordPage() {
   const queryClient = useQueryClient()
   const [pending, setPending] = useState<'send' | 'reset' | null>(null)
   const [feedback, setFeedback] = useState<{ type: 'info' | 'error'; message: string } | null>(null)
-  const [secondsLeft, setSecondsLeft] = useState(0)
+  const currentEmail = Form.useWatch('email', form)?.trim() ?? ''
+  const [deadlines, setDeadlines] = useState<Record<string, number>>({})
+  const [now, setNow] = useState(Date.now)
+  const secondsLeft = Math.max(0, Math.ceil(((deadlines[currentEmail] ?? 0) - now) / 1000))
   const isCoolingDown = secondsLeft > 0
 
   useEffect(() => {
     if (!isCoolingDown) return
-    const deadline = Date.now() + RESEND_COOLDOWN_SECONDS * 1000
-    const timer = window.setInterval(() => setSecondsLeft(Math.max(0, Math.ceil((deadline - Date.now()) / 1000))), 1000)
+    const timer = window.setInterval(() => setNow(Date.now()), 1000)
     return () => window.clearInterval(timer)
   }, [isCoolingDown])
+
+  const startCooldown = () => {
+    const sentAt = Date.now()
+    setNow(sentAt)
+    setDeadlines((current) => ({ ...current, [currentEmail]: sentAt + RESEND_COOLDOWN_SECONDS * 1000 }))
+  }
 
   const sendCode = async () => {
     if (pending || isCoolingDown) return
@@ -46,10 +54,11 @@ export function ForgotPasswordPage() {
       if (!values) return
       setFeedback(null)
       await authApi.sendPasswordReset(values.email.trim())
-      setSecondsLeft(RESEND_COOLDOWN_SECONDS)
-      setFeedback({ type: 'info', message: '若该邮箱已绑定账号，验证码将发送至该邮箱。' })
+      startCooldown()
+      form.setFieldsValue({ code: '' })
+      setFeedback({ type: 'info', message: '若该邮箱已绑定账号，你将收到一封重置邮件。验证码 15 分钟内有效。' })
     } catch (error) {
-      if (isAxiosError(error) && error.response?.status === 429) setSecondsLeft(RESEND_COOLDOWN_SECONDS)
+      if (isAxiosError(error) && error.response?.status === 429) startCooldown()
       setFeedback({ type: 'error', message: getResetError(error, '暂时无法发送验证码，请稍后再试') })
     } finally {
       setPending(null)
@@ -73,7 +82,7 @@ export function ForgotPasswordPage() {
   }
 
   return (
-    <main className="auth-page">
+    <main className="auth-page password-reset-page">
       <Card className="auth-card" variant="borderless">
         <div className="auth-heading">
           <span className="brand-mark brand-mark-large">C</span>
@@ -87,6 +96,12 @@ export function ForgotPasswordPage() {
           size="large"
           requiredMark={false}
           disabled={pending !== null}
+          onValuesChange={(changed: Partial<ResetValues>) => {
+            if (changed.email === undefined || changed.email.trim() === currentEmail) return
+            setNow(Date.now())
+            setFeedback(null)
+            if (form.getFieldValue('code')) form.setFieldsValue({ code: '' })
+          }}
           onFinish={resetPassword}
         >
           <Form.Item

@@ -48,7 +48,7 @@ export function LoginPage() {
 
   return (
     <main className="auth-page">
-      <Card className="auth-card" bordered={false}>
+      <Card className="auth-card" variant="borderless">
         <div className="auth-heading">
           <span className="brand-mark brand-mark-large">C</span>
           <Typography.Title level={2}>欢迎回到 CampusOverflow</Typography.Title>

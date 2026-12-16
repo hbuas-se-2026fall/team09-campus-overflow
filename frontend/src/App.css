@@ -168,6 +168,14 @@
 .auth-code-button {
   min-width: 132px;
 }
+@media (max-width: 480px) {
+  .password-reset-page {
+    padding: 16px 12px;
+  }
+  .password-reset-page .auth-card {
+    padding: 0;
+  }
+}
 .auth-switch {
   margin: 20px 0 0;
   text-align: center;
