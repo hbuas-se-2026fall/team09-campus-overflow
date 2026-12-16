@@ -94,7 +94,7 @@ class SqlAlchemyUserSummaryReader:
                 UserModel.class_name,
                 RoleModel.name,
             )
-            .outerjoin(UserRoleModel, UserRoleModel.user_id == UserModel.id)
+            .join(UserRoleModel, UserRoleModel.user_id == UserModel.id)
             .outerjoin(RoleModel, RoleModel.id == UserRoleModel.role_id)
             .where(UserModel.id == user_id)
             .order_by(RoleModel.name.asc())

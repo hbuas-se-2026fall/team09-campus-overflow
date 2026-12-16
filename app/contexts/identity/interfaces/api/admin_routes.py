@@ -4,11 +4,12 @@ from __future__ import annotations
 
 from uuid import UUID
 
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, HTTPException, Query, Response
 
 from app.contexts.identity.application.commands import UpdateUserRoleCommand
 from app.contexts.identity.application.queries import ListUsersQuery
 from app.contexts.identity.domain.user import Role, User
+from app.contexts.identity.infrastructure.repository import SqlAlchemyUserRepository
 from app.contexts.identity.interfaces.api.deps import (
     AdminUser,
     UserRepo,
@@ -20,6 +21,7 @@ from app.contexts.identity.interfaces.api.schemas import (
     AdminUserListResponse,
     UpdateUserRoleRequest,
 )
+from app.platform.http.deps import SessionDep
 
 admin_router = APIRouter(prefix="/api/v1/admin", tags=["admin"])
 
@@ -86,3 +88,11 @@ async def update_user_role(
         )
     )
     return _admin_user_item(updated)
+
+
+@admin_router.delete("/users/{user_id}", status_code=204, summary="注销账号并匿名保留历史内容")
+async def remove_user(user_id: UUID, admin: AdminUser, session: SessionDep) -> Response:
+    if admin.id == user_id:
+        raise HTTPException(409, "不能删除自己的账号")
+    await SqlAlchemyUserRepository(session).remove_account(user_id)
+    return Response(status_code=204)

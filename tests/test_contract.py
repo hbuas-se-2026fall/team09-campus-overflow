@@ -62,6 +62,9 @@ _FAMILIES: dict[str, list[str]] = {
     ],
     "admin": [
         "/api/v1/admin/users",
+        "/api/v1/admin/users/{user_id}",
+        "/api/v1/admin/questions/{question_id}",
+        "/api/v1/admin/answers/{answer_id}",
         "/api/v1/admin/users/{user_id}/role",
     ],
     "tags": ["/api/v1/tags"],
@@ -135,8 +138,8 @@ class TestContractCompleteness:
             for method in item
             if method in _METHODS
         ]
-        assert len(paths) == 49, f"paths 数量漂移：期望 49，实际 {len(paths)}"
-        assert len(operations) == 57, f"operations 数量漂移：期望 57，实际 {len(operations)}"
+        assert len(paths) == 52, f"paths 数量漂移：期望 52，实际 {len(paths)}"
+        assert len(operations) == 60, f"operations 数量漂移：期望 60，实际 {len(operations)}"
 
     def test_operation_ids_unique(self, schema: dict[str, Any]) -> None:
         ids = [

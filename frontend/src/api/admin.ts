@@ -13,6 +13,15 @@ export const adminApi = {
   users(params: { page: number; page_size: number; role?: UserRole }) {
     return apiClient.get<PageResponse<AdminUserItem>>('/v1/admin/users', { params }).then(({ data }) => data)
   },
+  removeUser(id: string) {
+    return apiClient.delete<void>('/v1/admin/users/' + encodeURIComponent(id))
+  },
+  removeQuestion(id: string) {
+    return apiClient.delete<void>('/v1/admin/questions/' + encodeURIComponent(id))
+  },
+  removeAnswer(id: string) {
+    return apiClient.delete<void>('/v1/admin/answers/' + encodeURIComponent(id))
+  },
   updateRole(userId: string, role: UserRole) {
     return apiClient.patch<AdminUserItem>(`/v1/admin/users/${userId}/role`, { role }).then(({ data }) => data)
   },

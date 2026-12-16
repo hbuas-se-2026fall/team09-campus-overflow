@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { getApiErrorMessage } from '../api/errors'
+import { adminApi } from '../api/admin'
 import { questionsApi } from '../api/questions'
 import { useQuestion } from '../hooks/useQuestions'
 import { canVerifyAnswers, useIdentity } from '../hooks/useIdentity'
@@ -138,6 +139,7 @@ export function QuestionDetailPage() {
       </Empty>
     )
 
+  const isAdmin = user?.role === 'admin'
   const isQuestionAuthor = user?.id === question.author_id
   const isClosed = question.status === 'closed'
   const bounty = bountyQuery.data
@@ -183,15 +185,20 @@ export function QuestionDetailPage() {
         </Typography.Text>
         <Typography.Paragraph className="detail-body">{question.body}</Typography.Paragraph>
         <Space wrap className="detail-actions">
-          {isQuestionAuthor && !question.accepted_answer_id ? (
+          {isAdmin || (isQuestionAuthor && !question.accepted_answer_id) ? (
             <Popconfirm
               title="确定删除这个问题吗？"
-              description="删除后问题及其回答、评论将不再公开展示。"
+              description={
+                isAdmin
+                  ? '将隐藏整个讨论，包括已采纳回答。未结算的悬赏会退回，已结算的积分不变。'
+                  : '删除后问题及其回答、评论将不再公开展示。'
+              }
               okText="确认删除"
               cancelText="取消"
               onConfirm={() =>
                 void runAction(async () => {
-                  await questionsApi.deleteQuestion(question.id)
+                  if (isAdmin) await adminApi.removeQuestion(question.id)
+                  else await questionsApi.deleteQuestion(question.id)
                   navigate('/questions')
                   queryClient.removeQueries({ queryKey: ['questions', question.id] })
                 })
@@ -328,12 +335,22 @@ export function QuestionDetailPage() {
                     runAction={runAction}
                   />
                   <Space wrap>
-                    {user?.id === answer.author_id && !answer.is_accepted ? (
+                    {isAdmin || (user?.id === answer.author_id && !answer.is_accepted) ? (
                       <Popconfirm
                         title="确定删除这个回答吗？"
+                        description={
+                          answer.is_accepted
+                            ? '将取消该回答的采纳标记并隐藏回答，已结算的积分不变。'
+                            : '回答和关联评论将不再公开展示。'
+                        }
                         okText="确认删除"
                         cancelText="取消"
-                        onConfirm={() => void runAction(() => questionsApi.deleteAnswer(answer.id))}
+                        onConfirm={() =>
+                          void runAction(async () => {
+                            if (isAdmin) await adminApi.removeAnswer(answer.id)
+                            else await questionsApi.deleteAnswer(answer.id)
+                          })
+                        }
                       >
                         <Button size="small" danger disabled={isSubmitting}>
                           删除回答
