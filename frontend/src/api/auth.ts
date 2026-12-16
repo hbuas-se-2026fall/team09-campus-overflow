@@ -23,4 +23,10 @@ export const authApi = {
   confirmEmailVerification(code: string) {
     return apiClient.post<void>('/v1/auth/me/verify-email/confirm', { code })
   },
+  sendPasswordReset(email: string) {
+    return apiClient.post<void>('/v1/auth/password-reset/send', { email })
+  },
+  confirmPasswordReset(payload: { email: string; code: string; new_password: string }) {
+    return apiClient.post<void>('/v1/auth/password-reset/confirm', payload)
+  },
 }

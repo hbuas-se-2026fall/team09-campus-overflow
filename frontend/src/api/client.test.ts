@@ -34,6 +34,7 @@ vi.mock('../stores/authStore', () => ({
 import './client'
 
 const requestInterceptor = mocks.apiClient.interceptors.request.use.mock.calls[0]?.[0] as (config: {
+  url?: string
   headers: { set: ReturnType<typeof vi.fn> }
 }) => unknown
 const responseErrorInterceptor = mocks.apiClient.interceptors.response.use.mock.calls[0]?.[1] as (
@@ -85,6 +86,20 @@ describe('apiClient authentication interceptors', () => {
     expect(mocks.refreshClient.post).not.toHaveBeenCalled()
     expect(mocks.storeState.logout).not.toHaveBeenCalled()
   })
+
+  it.each(['/v1/auth/password-reset/send', '/v1/auth/password-reset/confirm'])(
+    'keeps %s independent of the current session',
+    async (url) => {
+      const config = { url, headers: { set: vi.fn() } }
+      requestInterceptor(config)
+      expect(config.headers.set).not.toHaveBeenCalled()
+
+      const error = { response: { status: 401 }, config }
+      await expect(responseErrorInterceptor(error)).rejects.toBe(error)
+      expect(mocks.refreshClient.post).not.toHaveBeenCalled()
+      expect(mocks.storeState.logout).not.toHaveBeenCalled()
+    },
+  )
 
   it('clears the session when a 401 request has no refresh token', async () => {
     mocks.storeState.refreshToken = null

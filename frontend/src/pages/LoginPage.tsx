@@ -18,7 +18,8 @@ export function LoginPage() {
   const setUser = useAuthStore((state) => state.setUser)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
-  const from = (location.state as { from?: string } | null)?.from ?? '/questions'
+  const routeState = location.state as { from?: string; passwordReset?: boolean } | null
+  const from = routeState?.from ?? '/questions'
 
   const onFinish = async (values: LoginValues) => {
     setErrorMessage(null)
@@ -47,13 +48,16 @@ export function LoginPage() {
 
   return (
     <main className="auth-page">
-      <Card className="auth-card" bordered={false}>
+      <Card className="auth-card" variant="borderless">
         <div className="auth-heading">
           <span className="brand-mark brand-mark-large">C</span>
           <Typography.Title level={2}>欢迎回到 CampusOverflow</Typography.Title>
           <Typography.Paragraph type="secondary">登录后参与校园知识交流</Typography.Paragraph>
         </div>
         {errorMessage ? <Alert className="demo-alert" message={errorMessage} type="error" showIcon /> : null}
+        {routeState?.passwordReset && !errorMessage ? (
+          <Alert className="demo-alert" message="密码已重置，请使用新密码登录" type="success" showIcon />
+        ) : null}
         <Form<LoginValues>
           layout="vertical"
           size="large"
@@ -67,6 +71,9 @@ export function LoginPage() {
           <Form.Item label="密码" name="password" rules={[{ required: true, message: '请输入密码' }]}>
             <Input.Password prefix={<LockOutlined />} placeholder="请输入密码" autoComplete="current-password" />
           </Form.Item>
+          <div className="auth-recovery">
+            <Link to="/forgot-password">忘记密码？</Link>
+          </div>
           <Button type="primary" htmlType="submit" block icon={<LoginOutlined />} loading={isSubmitting}>
             登录
           </Button>
