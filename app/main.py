@@ -22,6 +22,7 @@ from app.contexts.identity.interfaces.api.error_mapping import (
 )
 from app.contexts.identity.interfaces.api.routes import router as auth_router
 from app.contexts.identity.interfaces.api.routes import users_router
+from app.contexts.qa.interfaces.api.ai import router as ai_router
 from app.contexts.qa.interfaces.api.error_mapping import register_qa_error_handlers
 from app.contexts.qa.interfaces.api.routes import (
     admin_reports_router as qa_admin_reports_router,
@@ -109,6 +110,7 @@ def create_app() -> FastAPI:
     application.include_router(admin_router)
     application.include_router(course_router)
     application.include_router(qa_router)
+    application.include_router(ai_router)
     application.include_router(qa_answers_router)
     application.include_router(qa_tags_router)
     application.include_router(qa_badges_router)

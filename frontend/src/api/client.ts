@@ -16,7 +16,7 @@ const refreshClient = axios.create({
 
 let refreshPromise: Promise<string> | null = null
 
-async function refreshAccessToken(): Promise<string> {
+export async function refreshAccessToken(): Promise<string> {
   const { refreshToken } = useAuthStore.getState()
   if (!refreshToken) {
     throw new Error('没有可用的刷新令牌')

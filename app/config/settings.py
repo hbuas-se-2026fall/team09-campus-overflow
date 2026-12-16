@@ -1,6 +1,7 @@
 from functools import lru_cache
 from typing import Literal
 
+from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 DEFAULT_EMAIL_VERIFY_HMAC_SECRET = "dev-email-verify-secret-change-me"
@@ -42,6 +43,14 @@ class Settings(BaseSettings):
     smtp_use_tls: bool = True
     smtp_timeout_seconds: float = 10.0
     # F19 可观测性、结构化日志与 Celery 死信防噪配置
+    ai_expires_at: int = 0
+    ai_enabled: bool = False
+    ai_base_url: str = ""
+    ai_model: str = ""
+    ai_api_key: SecretStr = SecretStr("")
+    ai_per_minute: int = Field(default=3, ge=1, le=30)
+    ai_daily_limit: int = Field(default=100, ge=1)
+
     metrics_access_token: str = ""
     log_level: str = "INFO"
     log_json: bool = True

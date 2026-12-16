@@ -7,6 +7,7 @@ import { getApiErrorMessage } from '../api/errors'
 import { questionsApi } from '../api/questions'
 import { useQuestion } from '../hooks/useQuestions'
 import { canVerifyAnswers, useIdentity } from '../hooks/useIdentity'
+import { AiTutor } from '../components/AiTutor'
 import { AnswerVerification } from '../components/AnswerVerification'
 import { CommentThread } from '../components/CommentThread'
 import { ReportButton } from '../components/ReportButton'
@@ -242,6 +243,7 @@ export function QuestionDetailPage() {
           </Typography.Text>
         </Card>
       ) : null}
+      <AiTutor key={question.id} id={question.id} answers={question.answers.length} signedIn={Boolean(user)} />
       <Card title={`问题评论（${question.comments.length}）`} bordered={false}>
         <CommentThread
           comments={question.comments}
