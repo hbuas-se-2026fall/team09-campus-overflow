@@ -58,7 +58,7 @@ class SqlAlchemyUserRepository:
             )
             .outerjoin(StudentModel, StudentModel.user_id == UserModel.id)
             .outerjoin(TeacherModel, TeacherModel.user_id == UserModel.id)
-            .outerjoin(UserRoleModel, UserRoleModel.user_id == UserModel.id)
+            .join(UserRoleModel, UserRoleModel.user_id == UserModel.id)
             .outerjoin(RoleModel, RoleModel.id == UserRoleModel.role_id)
         )
 
@@ -153,6 +153,8 @@ class SqlAlchemyUserRepository:
             values["class_name"] = None if class_name is None else class_name.value
 
         if values:
+            if await self.get_by_id(user_id, for_update=True) is None:
+                return None
             values["updated_at"] = func.now()
             stmt = (
                 sql_update(UserModel)
@@ -198,10 +200,10 @@ class SqlAlchemyUserRepository:
         role: Role | None = None,
     ) -> tuple[list[User], int]:
         """F15：按 created_at DESC, id DESC 分页列出用户，total 与列表同口径。"""
-        base_ids = select(UserModel.id).select_from(UserModel)
+        base_ids = select(UserModel.id).join(UserRoleModel, UserRoleModel.user_id == UserModel.id)
         if role is not None:
             base_ids = (
-                base_ids.join(UserRoleModel, UserRoleModel.user_id == UserModel.id)
+                base_ids
                 .join(RoleModel, RoleModel.id == UserRoleModel.role_id)
                 .where(RoleModel.name == role)
             )
@@ -227,6 +229,34 @@ class SqlAlchemyUserRepository:
         rows = (await self._session.execute(stmt)).all()
         return [_row_to_domain(row) for row in rows], total
 
+    async def remove_account(self, user_id: UUID) -> None:
+        """清除登录身份与可识别资料，保留匿名作者行，避免级联删除关联讨论。
+
+        登录、令牌校验、角色更新和用户列表只读取有角色关联的账号。
+        """
+        from uuid import uuid4
+
+        from app.contexts.identity.domain.errors import SelfRoleChangeError
+
+        # 与角色变更使用相同的锁，获取后再查最新角色。
+        await self._session.execute(
+            select(UserModel.id).where(UserModel.id == user_id).with_for_update()
+        )
+        target = await self.get_by_id(user_id)
+        if target is None:
+            raise UserNotFoundError("用户不存在")
+        if target.role == "admin":
+            raise SelfRoleChangeError("不能直接删除管理员，请先调整其角色")
+        for model in (StudentModel, TeacherModel, UserRoleModel):
+            await self._session.execute(sql_delete(model).where(model.user_id == user_id))
+        await self._session.execute(
+            sql_update(UserModel).where(UserModel.id == user_id).values(
+                nickname="已注销用户",email=f"{uuid4().hex}@deleted.invalid",
+                email_verified=False,password_hash="!deleted",college=None,class_name=None,
+                updated_at=func.now()
+            )
+        )
+
     async def update_role(self, user_id: UUID, new_role: Role) -> User:
         """F15：锁定 UserModel 后原子替换 user_roles 唯一角色行并返回刷新后的 User。"""
         locked_id = (
@@ -236,7 +266,7 @@ class SqlAlchemyUserRepository:
                 .with_for_update()
             )
         ).scalar_one_or_none()
-        if locked_id is None:
+        if locked_id is None or await self.get_by_id(user_id) is None:
             raise UserNotFoundError("用户不存在")
 
         role_id = (

@@ -16,6 +16,7 @@ function UsersPanel({ currentUserId }: { currentUserId: string }) {
   const [page, setPage] = useState(1)
   const [role, setRole] = useState<UserRole>()
   const [target, setTarget] = useState<AdminUserItem | null>(null)
+  const [removing, setRemoving] = useState<AdminUserItem | null>(null)
   const [newRole, setNewRole] = useState<UserRole>('student')
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -23,6 +24,22 @@ function UsersPanel({ currentUserId }: { currentUserId: string }) {
     queryKey: ['admin-users', currentUserId, page, role],
     queryFn: () => adminApi.users({ page, page_size: 20, role }),
   })
+  const remove = async () => {
+    if (!removing || busy || removing.id === currentUserId || removing.role === 'admin') return
+    setBusy(true)
+    setError(null)
+    try {
+      await adminApi.removeUser(removing.id)
+      if (users.data?.items.length === 1 && page > 1) setPage(page - 1)
+      setRemoving(null)
+      await client.invalidateQueries()
+    } catch (cause) {
+      setError(getApiErrorMessage(cause))
+      void users.refetch()
+    } finally {
+      setBusy(false)
+    }
+  }
   const save = async () => {
     if (!target || target.id === currentUserId) return
     setBusy(true)
@@ -97,21 +114,57 @@ function UsersPanel({ currentUserId }: { currentUserId: string }) {
             {
               title: '操作',
               render: (_, user) => (
-                <Button
-                  disabled={user.id === currentUserId}
-                  onClick={() => {
-                    setTarget(user)
-                    setNewRole(user.role)
-                    setError(null)
-                  }}
-                >
-                  修改角色
-                </Button>
+                <Space wrap>
+                  <Button
+                    disabled={user.id === currentUserId || busy}
+                    onClick={() => {
+                      setTarget(user)
+                      setNewRole(user.role)
+                      setError(null)
+                    }}
+                  >
+                    修改角色
+                  </Button>
+                  <Button
+                    danger
+                    disabled={busy || user.id === currentUserId || user.role === 'admin'}
+                    title={user.role === 'admin' ? '不能直接删除管理员账号' : undefined}
+                    onClick={() => {
+                      setError(null)
+                      setRemoving(user)
+                    }}
+                  >
+                    删除账号
+                  </Button>
+                </Space>
               ),
             },
           ]}
         />
       )}
+      <Modal
+        title="确认删除账号？"
+        open={Boolean(removing)}
+        onCancel={() => {
+          if (!busy) setRemoving(null)
+        }}
+        onOk={() => void remove()}
+        okText="确认删除账号"
+        cancelText="取消"
+        confirmLoading={busy}
+        okButtonProps={{ danger: true }}
+      >
+        <p>
+          <strong>{removing?.display_name}</strong> · {removing?.staff_id ?? removing?.student_id} · {removing?.email}
+        </p>
+        <Alert
+          type="warning"
+          showIcon
+          message="账号将无法登录，个人资料将被清空。此操作不可撤销。"
+          description="原有问题、回答和评论保留，作者显示为已注销用户。学号或工号及邮箱可重新注册。"
+        />
+        {error && <Alert type="error" showIcon message={error} />}
+      </Modal>
       <Modal
         title="修改用户角色"
         open={Boolean(target)}
@@ -312,7 +365,9 @@ export function AdminConsole({ currentUserId }: { currentUserId: string }) {
         <div>
           <Typography.Text className="eyebrow">ADMINISTRATION</Typography.Text>
           <Typography.Title level={1}>管理后台</Typography.Title>
-          <Typography.Paragraph type="secondary">管理用户角色与审核社区举报。</Typography.Paragraph>
+          <Typography.Paragraph type="secondary">
+            管理账号和角色，审核社区举报。可在问题详情页直接删除问题和回答。
+          </Typography.Paragraph>
         </div>
       </section>
       <Card variant="borderless">
