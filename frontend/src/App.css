@@ -48,6 +48,9 @@
   border-bottom: 0;
   background: transparent;
 }
+.app-header .main-menu .ant-menu-item {
+  padding-inline: 11px;
+}
 .header-actions {
   flex-shrink: 0;
 }
@@ -299,4 +302,30 @@
   display: flex;
   width: 100%;
   margin-top: 12px;
+}
+
+@media (max-width: 700px) {
+  .app-header .header-inner {
+    line-height: 36px;
+    gap: 8px;
+  }
+  .app-header .main-menu {
+    flex: 0 0 100%;
+    line-height: 40px;
+    overflow: hidden;
+  }
+  .app-header .main-menu .ant-menu-item,
+  .app-header .main-menu .ant-menu-submenu {
+    padding-inline: 5px;
+    font-size: 13px;
+  }
+  .app-header .main-menu .ant-menu-item .ant-menu-item-icon {
+    display: none;
+  }
+  .app-header .main-menu .ant-menu-item .ant-menu-title-content {
+    margin-inline-start: 0;
+  }
+  .app-header .main-menu .ant-menu-item::after {
+    inset-inline: 5px;
+  }
 }

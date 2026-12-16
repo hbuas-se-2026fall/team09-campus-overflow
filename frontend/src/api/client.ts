@@ -20,7 +20,7 @@ function isPasswordResetRequest(url: string | undefined) {
   return url === '/v1/auth/password-reset/send' || url === '/v1/auth/password-reset/confirm'
 }
 
-async function refreshAccessToken(): Promise<string> {
+export async function refreshAccessToken(): Promise<string> {
   const { refreshToken } = useAuthStore.getState()
   if (!refreshToken) {
     throw new Error('没有可用的刷新令牌')

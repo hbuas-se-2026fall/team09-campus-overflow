@@ -1,0 +1,51 @@
+.ai-tutor {
+  padding: 20px 24px;
+  background: linear-gradient(108deg, #f0f6ff, #fbfaff);
+  border: 1px solid #d4e4ff;
+  border-radius: 14px;
+  color: #163465;
+}
+.ai-heading {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 18px;
+  font-weight: 650;
+}
+.ai-heading .anticon {
+  font-size: 22px;
+  color: #175bdd;
+}
+.ai-tutor .ai-info {
+  margin: 8px 0 14px;
+  line-height: 1.7;
+  color: #495f7a;
+}
+.ai-result {
+  margin-top: 16px;
+  background: white;
+  border-radius: 10px;
+  padding: 16px;
+  overflow-wrap: anywhere;
+}
+.ai-result .ai-text {
+  margin: 10px 0;
+  line-height: 1.9;
+  white-space: pre-wrap;
+}
+.ai-result [role='status'] {
+  color: #596d89;
+  font-size: 13px;
+  margin-top: 6px;
+}
+.ai-warning {
+  color: #a02e14;
+}
+@media (max-width: 540px) {
+  .ai-tutor {
+    padding: 16px;
+  }
+  .ai-heading {
+    flex-wrap: wrap;
+  }
+}

@@ -6,6 +6,8 @@ import { isAdminPreview } from '../admin/mode'
 const AppShell = lazy(() =>
   import('../components/AppShell').then(({ AppShell: component }) => ({ default: component })),
 )
+const AiTutorPage = lazy(() => import('../pages/AiTutorPage'))
+const SelfCheckPage = lazy(() => import('../pages/SelfCheckPage'))
 const LoginPage = lazy(() => import('../pages/LoginPage').then(({ LoginPage: component }) => ({ default: component })))
 const ForgotPasswordPage = lazy(() =>
   import('../pages/ForgotPasswordPage').then(({ ForgotPasswordPage: component }) => ({ default: component })),
@@ -75,6 +77,8 @@ export function AppRouter() {
           <Route path="/forgot-password" element={<ForgotPasswordPage />} />
           <Route path="/register" element={<RegisterPage />} />
           <Route element={<AppShell />}>
+            <Route path="/ai-tutor" element={<AiTutorPage />} />
+            <Route path="/self-check" element={<SelfCheckPage />} />
             <Route index element={<Navigate to="/questions" replace />} />
             <Route path="/questions" element={<QuestionsPage />} />
             <Route path="/tags" element={<TagsPage />} />
