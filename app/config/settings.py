@@ -48,6 +48,7 @@ class Settings(BaseSettings):
     ai_base_url: str = ""
     ai_model: str = ""
     ai_api_key: SecretStr = SecretStr("")
+    ai_unlimited_user_id: str = ""
     ai_per_minute: int = Field(default=3, ge=1, le=30)
     ai_daily_limit: int = Field(default=100, ge=1)
 

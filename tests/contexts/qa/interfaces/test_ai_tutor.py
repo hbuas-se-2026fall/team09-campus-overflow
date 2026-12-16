@@ -131,3 +131,26 @@ async def test_upstream_parser(monkeypatch):
     )
     cfg = Settings(ai_base_url="https://example.invalid/v1", ai_api_key=SecretStr("fixture-only"))
     assert [t async for t in service.generate(cfg, [])] == ["你好"]
+
+
+async def test_only_configured_user_bypasses_both_windows(monkeypatch):
+    owner = uuid4()
+    other = uuid4()
+    cfg = Settings(ai_unlimited_user_id=str(owner))
+    calls = []
+
+    class FullQuota:
+        async def eval(self, script, count, user_key, day_key, *args):
+            calls.append((user_key, day_key))
+            return 50
+
+    monkeypatch.setattr(service, "get_redis", FullQuota)
+    for _ in range(5):
+        assert await service.reserve(owner, cfg) == 0
+    assert not calls
+    assert await service.reserve(other, cfg) == 50
+    assert calls[0][0] == f"campus:ai:user:{other}"
+    assert calls[0][1].startswith("campus:ai:day:")
+    cfg.ai_unlimited_user_id = ""
+    assert await service.reserve(owner, cfg) == 50
+    assert len(calls) == 2

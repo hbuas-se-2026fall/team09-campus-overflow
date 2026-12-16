@@ -45,6 +45,9 @@ def enabled(cfg: Settings) -> bool:
 
 
 async def reserve(user: UUID, cfg: Settings) -> int:
+    # 只匹配认证层解析出的用户 UUID，豁免请求不占用公共额度。
+    if str(user) == cfg.ai_unlimited_user_id:
+        return 0
     now = datetime.now(UTC) + timedelta(hours=8)
     seconds = 86400 - (now.hour * 3600 + now.minute * 60 + now.second)
     async with asyncio.timeout(3):
