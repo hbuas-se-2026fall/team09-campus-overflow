@@ -1,6 +1,31 @@
 # 课程交付清单与证据边界
 
-基线：2026-12-07。此表是当前工程状态及后续工作安排，不是教师/PO 签字的验收报告。
+## 2026-12-13 验收复核
+
+第 09 组 · [验收站](https://campus.cactisland.com:18443/) · 北京时间。以下结果更新了下方历史记录，不代替教师或 PO 签字。
+
+| 项目 | 核验结果 | 证据与待办 |
+|---|---|---|
+| D1 | [PR #28](https://github.com/hbuas-se-2026fall/team09-campus-overflow/pull/28) 在 3206eac 时为非草稿，0 条评审。14 页均可打开、渲染，封面日期 12 月 17 日。 | [PDF](../defense/D1-答辩演示文稿.pdf) · [原检查](https://github.com/hbuas-se-2026fall/team09-campus-overflow/actions/runs/48506472845) · [最新检查](https://github.com/hbuas-se-2026fall/team09-campus-overflow/pull/28/checks)。待队友批准并确认最新三项检查通过后合并。 |
+| SonarQube | [main](https://github.com/hbuas-se-2026fall/team09-campus-overflow/commit/02980ca953c5decec0042338604b25da9f67ab21) 的 [扫描 Job](https://github.com/hbuas-se-2026fall/team09-campus-overflow/actions/runs/48503049069/job/149002423767) 为 skipped。无扫描 SHA、门禁结论或 Dashboard 截图。 | 仓库及可用组织 Actions 变量、密钥均为 0。需授权实例、SONAR_HOST_URL、SONAR_TOKEN 和 SONAR_ENABLED=true，再手动运行 main CI。 |
+| SSH CD | [main CD](https://github.com/hbuas-se-2026fall/team09-campus-overflow/actions/runs/48503049096) 整栈冒烟和镜像发布通过。[main SSH](https://github.com/hbuas-se-2026fall/team09-campus-overflow/actions/runs/48503049096/job/149003155035) 和 [最终标签 SSH](https://github.com/hbuas-se-2026fall/team09-campus-overflow/actions/runs/48334109025/job/148412213821) 均 skipped。本轮仅 SSH 只读核验。 | 实机 [53a0c32](https://github.com/hbuas-se-2026fall/team09-campus-overflow/commit/53a0c32dec93b3a0ff97f369786955380bf7a2f4)，[与 main 的差异](https://github.com/hbuas-se-2026fall/team09-campus-overflow/compare/53a0c32...02980ca) 含密码管理。缺专用部署授权及主机编排适配，详见 [D7 第九节](../defense/D7-源代码与部署说明.md)。 |
+| Grafana | 12:31:33–12:31:38 测试学生注册、登录、查询本人、列表、三条详情、课程、退出共 9 次，全部 2xx。 | [请求记录](student-20261213.json) · [Grafana 原图](grafana-20261213.png)。独立测试账号使用保留域名，已退出，未发帖。 |
+| 邮箱验证码 | 服务器配置与 API 容器中 SMTP_HOST、SMTP_USERNAME、SMTP_PASSWORD、SMTP_FROM_EMAIL 均为空。 | 需授权 SMTP 和可实际收信的团队测试邮箱。发送、收信、提交、成功确认均未执行。未使用模拟邮件或测试账号的占位地址发信。 |
+
+### 站点与监控证据
+
+- [浏览器与 API 记录](acceptance-20261213.json)（两份 JSON 时间均为 UTC）。12:28:52–12:28:54 首页 200，浏览器进入 /questions，渲染出与接口首条一致的标题。[健康检查](https://campus.cactisland.com:18443/health) 200、ok，[公开列表](https://campus.cactisland.com:18443/api/v1/questions) 200、9 条。此为现网基线，未做新版部署后回归。
+- 验收环境 Grafana 11.3.1，campus-backend-overview，12:27:00–12:32:15（UTC+8）。Prometheus 同期按 15 秒步长复查 22 点，末点总请求速率 0.267 次/秒（1 分钟窗口），5 分钟直方图估算 P95 300 ms、P99 460 ms。4xx 与 5xx 合计速率在所有采样点均为零。原面板错误率纵轴上限显示 10000%，故另查原始计数器速率确认。以上包含健康检查和其他流量，不能单独归因于测试学生。
+
+![验收站 2026-12-13 12:27:00–12:32:15 UTC+8](grafana-20261213.png)
+
+### 文件与版本
+
+- [冻结标签](https://github.com/hbuas-se-2026fall/team09-campus-overflow/tree/v1.0-final) 解引用为 ce110de03b1769fe60f78115df416f8f9590ea59。核验时 main 为 02980ca953c5decec0042338604b25da9f67ab21。标签未移动。
+- D1 文件 SHA-256 为 f99e9dc964e430e67abc245738ef5c4f9213b8ad9a2f1285eab8dcb84bf6b0b9。D2、D4 PDF 及覆盖率入口、D3/D5/D6/D7 和四份 D8 PDF 已核对路径。平台 PPTX、视频提交及 D9 未核验。
+- [Issue #11](https://github.com/hbuas-se-2026fall/team09-campus-overflow/issues/11) 已关闭。下列 12 月 7–8 日记录保留当时进度。
+
+## 历史基线（2026-12-07）
 
 | 交付项 | 本轮可交付 | 尚需实际完成 |
 |---|---|---|

@@ -10,6 +10,8 @@ select = ["E", "F", "I", "UP", "B"]
 "app/contexts/identity/interfaces/api/**" = ["B008"]
 "app/contexts/qa/interfaces/api/**" = ["B008"]
 "app/contexts/reputation/interfaces/api/**" = ["B008"]
+# docs 下的答辩材料辅助脚本（如燃尽图生成器）内联 SVG 字符串无法按 100 列折行
+"docs/**/*.py" = ["E501"]
 
 [tool.mypy]
 strict = true
