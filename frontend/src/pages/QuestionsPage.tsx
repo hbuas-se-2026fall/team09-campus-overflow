@@ -58,7 +58,7 @@ export function QuestionsPage() {
         </Button>
       </section>
       <Card size="small" bordered={false}>
-        <Space wrap>
+        <div className="question-filter-row">
           <CourseSelect
             label="按课程筛选"
             value={courseId}
@@ -83,6 +83,7 @@ export function QuestionsPage() {
             allowClear
             maxCount={5}
             maxTagCount="responsive"
+            classNames={{ popup: { root: 'question-tag-options' } }}
             loading={tagsLoading}
             aria-label="按标签筛选"
             placeholder="按标签筛选"
@@ -107,6 +108,8 @@ export function QuestionsPage() {
               setPage(1)
             }}
           />
+        </div>
+        <div className="question-filter-row">
           <Input
             type="date"
             aria-label="创建时间起始"
@@ -138,7 +141,7 @@ export function QuestionsPage() {
             }}
           />
           <Button onClick={clearFilters}>清除筛选</Button>
-        </Space>
+        </div>
       </Card>
       <div className="toolbar-row">
         <Typography.Text type="secondary">共 {data?.total ?? 0} 个问题</Typography.Text>
