@@ -116,6 +116,31 @@
   width: min(100%, 440px);
   background: #fff;
 }
+.question-filter-row {
+  display: grid;
+  grid-template-columns: minmax(220px, 1fr) 1fr 1.25fr 120px;
+  gap: 12px;
+}
+.question-filter-row + .question-filter-row {
+  margin-top: 12px;
+}
+.question-filter-row > * {
+  min-width: 0;
+}
+.question-tag-options .ant-select-item-option-content {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 900px) {
+  .question-filter-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 540px) {
+  .question-filter-row:first-child {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 .question-list {
   overflow: hidden;
   border: 1px solid #e8ecf3;
